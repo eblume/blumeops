@@ -1,0 +1,1 @@
+The immich cutover and decommission card now records the completed cutover (photos served from ringtail, minikube immich gone, borgmatic flipped) instead of the pre-cutover plan. The minikube PVC/PV cleanup and the minikube verification items are closed by the minikube retirement; only the `immich-ringtail` rename stays open (eblume/blumeops#2621).
