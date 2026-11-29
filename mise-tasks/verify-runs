@@ -189,14 +189,15 @@ def recent_runs(client: httpx.Client, tasks: list[dict]) -> list[dict]:
                         "workflow_id": row["workflow_id"],
                         "status": row.get("status"),
                         "head_sha": row.get("commit_sha"),
-                        "run_started_at": row.get("started"),
+                        "run_started_at": _real_time(row.get("started")),
                         "created_at": row.get("created"),
                         "event": row.get("trigger_event"),
                         "display_title": row.get("title"),
                     },
                 )
             oldest = batch[-1]
-            if _epoch(oldest.get("started") or oldest.get("created") or "") < filed - 60:
+            oldest_at = _real_time(oldest.get("started")) or oldest.get("created") or ""
+            if _epoch(oldest_at) < filed - 60:
                 break
             page += 1
     return list(runs.values())
@@ -515,6 +516,11 @@ def _epoch(iso: str) -> float:
         return datetime.fromisoformat(iso).timestamp()
     except ValueError:
         return 0.0
+
+
+# The forge reports epoch 0 as `started` for runs that have not started.
+def _real_time(iso: str | None) -> str | None:
+    return iso if _epoch(iso or "") > 0 else None
 
 
 def main(

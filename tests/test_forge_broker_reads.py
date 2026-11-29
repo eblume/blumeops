@@ -11,6 +11,7 @@ import importlib.util
 import pathlib
 import subprocess
 import sys
+from datetime import datetime
 
 import httpx
 import pytest
@@ -147,6 +148,39 @@ def test_recent_runs_maps_run_row(monkeypatch, verify_runs, recorder):
     assert run["created_at"] == "2027-01-05T00:29:00+00:00"
     assert run["event"] == "push"
     assert run["display_title"] == "x"
+
+
+def test_recent_runs_unstarted_run_falls_back_to_created(
+    monkeypatch, verify_runs, recorder
+):
+    _clear(monkeypatch)
+    _broker_env(monkeypatch)
+    row = {
+        "id": 2,
+        "index_in_repo": 8,
+        "workflow_id": "deploy-fly.yaml",
+        "status": "blocked",
+        "trigger_event": "workflow_dispatch",
+        "commit_sha": "abcdef1",
+        "started": "1969-12-31T16:00:00-08:00",
+        "created": "2027-01-05T00:29:00+00:00",
+        "title": "x",
+    }
+
+    state = recorder[2]
+    state["body"] = [row]
+    with verify_runs.forge_client() as client:
+        (run,) = verify_runs.recent_runs(
+            client, [{"workflow": "deploy-fly.yaml", "created_at": 0}]
+        )
+    assert run["run_started_at"] is None
+    assert run["created_at"] == "2027-01-05T00:29:00+00:00"
+    filed_ms = datetime.fromisoformat("2027-01-05T00:28:30+00:00").timestamp() * 1000
+    matched = verify_runs.match_run(
+        {"workflow": "deploy-fly.yaml", "created_at": filed_ms, "sha7": "1234567"},
+        [run],
+    )
+    assert matched is run
 
 
 def test_verify_runs_broker_needs_no_forgejo_token(monkeypatch, verify_runs, recorder):
