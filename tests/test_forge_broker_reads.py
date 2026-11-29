@@ -11,6 +11,7 @@ import importlib.util
 import pathlib
 import subprocess
 import sys
+from datetime import datetime
 
 import httpx
 import pytest
@@ -68,8 +69,12 @@ def recorder(monkeypatch):
         requests.append(request)
         if "/pulls" in request.url.path:
             return httpx.Response(200, json=state["body"])
-        if "/actions/tasks" in request.url.path:
-            return httpx.Response(200, json={"workflow_runs": []})
+        if "/actions/runs" in request.url.path:
+            if request.url.params.get("page") == "1" and state["body"]:
+                return httpx.Response(
+                    200, json={"total_count": 1, "workflow_runs": state["body"]}
+                )
+            return httpx.Response(200, json={"total_count": 0, "workflow_runs": []})
         return httpx.Response(200, json={"encoding": "base64", "content": ""})
 
     def fake_client(*args, **kwargs):
@@ -99,13 +104,83 @@ def test_verify_runs_broker_reads_tasks_and_policy(monkeypatch, verify_runs, rec
     _clear(monkeypatch)
     _broker_env(monkeypatch)
     with verify_runs.forge_client() as client:
-        verify_runs.recent_runs(client)
+        verify_runs.recent_runs(
+            client, [{"workflow": "deploy-fly.yaml", "created_at": 0}]
+        )
         verify_runs.sha_policy(client)
     urls = [str(r.url) for r in requests]
-    assert urls[0].startswith(API + "/repos/eblume/blumeops/actions/tasks")
+    assert urls[0].startswith(API + "/repos/eblume/blumeops/actions/runs")
+    query = requests[0].url.params
+    assert query["workflow_id"] == "deploy-fly.yaml"
+    assert query["page"] == "1"
+    assert query["limit"] == "50"
     assert urls[1] == API + "/repos/eblume/blumeops/raw/main/warrant-policy.yaml"
     assert all(r.headers["authorization"] == "Bearer testtok" for r in requests)
     assert kwargs_seen[0]["trust_env"] is False
+
+
+def test_recent_runs_maps_run_row(monkeypatch, verify_runs, recorder):
+    _clear(monkeypatch)
+    _broker_env(monkeypatch)
+    row = {
+        "id": 1,
+        "index_in_repo": 7,
+        "workflow_id": "deploy-fly.yaml",
+        "status": "success",
+        "trigger_event": "push",
+        "commit_sha": "abcdef1",
+        "started": "2027-01-05T00:30:00+00:00",
+        "created": "2027-01-05T00:29:00+00:00",
+        "title": "x",
+    }
+
+    state = recorder[2]
+    state["body"] = [row]
+    with verify_runs.forge_client() as client:
+        (run,) = verify_runs.recent_runs(
+            client, [{"workflow": "deploy-fly.yaml", "created_at": 0}]
+        )
+    assert run["run_number"] == 7
+    assert run["workflow_id"] == "deploy-fly.yaml"
+    assert run["status"] == "success"
+    assert run["head_sha"] == "abcdef1"
+    assert run["run_started_at"] == "2027-01-05T00:30:00+00:00"
+    assert run["created_at"] == "2027-01-05T00:29:00+00:00"
+    assert run["event"] == "push"
+    assert run["display_title"] == "x"
+
+
+def test_recent_runs_unstarted_run_falls_back_to_created(
+    monkeypatch, verify_runs, recorder
+):
+    _clear(monkeypatch)
+    _broker_env(monkeypatch)
+    row = {
+        "id": 2,
+        "index_in_repo": 8,
+        "workflow_id": "deploy-fly.yaml",
+        "status": "blocked",
+        "trigger_event": "workflow_dispatch",
+        "commit_sha": "abcdef1",
+        "started": "1969-12-31T16:00:00-08:00",
+        "created": "2027-01-05T00:29:00+00:00",
+        "title": "x",
+    }
+
+    state = recorder[2]
+    state["body"] = [row]
+    with verify_runs.forge_client() as client:
+        (run,) = verify_runs.recent_runs(
+            client, [{"workflow": "deploy-fly.yaml", "created_at": 0}]
+        )
+    assert run["run_started_at"] is None
+    assert run["created_at"] == "2027-01-05T00:29:00+00:00"
+    filed_ms = datetime.fromisoformat("2027-01-05T00:28:30+00:00").timestamp() * 1000
+    matched = verify_runs.match_run(
+        {"workflow": "deploy-fly.yaml", "created_at": filed_ms, "sha7": "1234567"},
+        [run],
+    )
+    assert matched is run
 
 
 def test_verify_runs_broker_needs_no_forgejo_token(monkeypatch, verify_runs, recorder):
@@ -128,9 +203,12 @@ def test_verify_runs_direct_mode_unchanged(monkeypatch, verify_runs, recorder):
     monkeypatch.setenv("TALOS_BROKER_URL", BROKER)  # URL alone is not broker mode
     assert verify_runs.forge_api_base() == DIRECT_BASE
     with verify_runs.forge_client() as client:
-        verify_runs.recent_runs(client)
+        verify_runs.recent_runs(
+            client, [{"workflow": "deploy-fly.yaml", "created_at": 0}]
+        )
     (req,) = requests
-    assert str(req.url).startswith(DIRECT_BASE + "/repos/eblume/blumeops/actions/tasks")
+    assert str(req.url).startswith(DIRECT_BASE + "/repos/eblume/blumeops/actions/runs")
+    assert req.url.params["workflow_id"] == "deploy-fly.yaml"
     assert req.headers["authorization"] == "token directtok"
     assert "trust_env" not in kwargs_seen[0]
 

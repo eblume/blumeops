@@ -160,11 +160,47 @@ def open_approve_tasks() -> list[dict]:
     return tasks
 
 
-def recent_runs(client: httpx.Client) -> list[dict]:
-    resp = client.get(f"{forge_api_base()}/repos/{REPO}/actions/tasks", params={"limit": 50})
-    resp.raise_for_status()
-    data = resp.json()
-    return data.get("workflow_runs") or data
+def recent_runs(client: httpx.Client, tasks: list[dict]) -> list[dict]:
+    """Runs of each workflow the open tasks name, paged newest-first until a
+    page reaches back past the oldest filing for that workflow (less a minute)."""
+    earliest: dict[str, float] = {}
+    for task in tasks:
+        filed = (task.get("created_at") or 0) / 1000
+        earliest[task["workflow"]] = min(earliest.get(task["workflow"], filed), filed)
+
+    runs: dict[tuple[int, str], dict] = {}
+    for workflow, filed in earliest.items():
+        page = 1
+        while True:
+            resp = client.get(
+                f"{forge_api_base()}/repos/{REPO}/actions/runs",
+                params={"workflow_id": workflow, "page": page, "limit": 50},
+            )
+            resp.raise_for_status()
+            batch = resp.json().get("workflow_runs") or []
+            if not batch:
+                break
+            for row in batch:
+                key = (row["index_in_repo"], row["workflow_id"])
+                runs.setdefault(
+                    key,
+                    {
+                        "run_number": row["index_in_repo"],
+                        "workflow_id": row["workflow_id"],
+                        "status": row.get("status"),
+                        "head_sha": row.get("commit_sha"),
+                        "run_started_at": _real_time(row.get("started")),
+                        "created_at": row.get("created"),
+                        "event": row.get("trigger_event"),
+                        "display_title": row.get("title"),
+                    },
+                )
+            oldest = batch[-1]
+            oldest_at = _real_time(oldest.get("started")) or oldest.get("created") or ""
+            if _epoch(oldest_at) < filed - 60:
+                break
+            page += 1
+    return list(runs.values())
 
 
 def _ops_client() -> httpx.Client:
@@ -482,6 +518,11 @@ def _epoch(iso: str) -> float:
         return 0.0
 
 
+# The forge reports epoch 0 as `started` for runs that have not started.
+def _real_time(iso: str | None) -> str | None:
+    return iso if _epoch(iso or "") > 0 else None
+
+
 def main(
     dry_run: Annotated[bool, typer.Option("--dry-run", help="Report only; change nothing")] = False,
     since_days: Annotated[
@@ -496,7 +537,7 @@ def main(
         return
 
     with forge_client() as client:
-        runs = recent_runs(client) if tasks else []
+        runs = recent_runs(client, tasks) if tasks else []
         bindings = sha_policy(client)
 
     if tasks:

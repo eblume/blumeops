@@ -317,7 +317,7 @@ def _title_sweep(monkeypatch, task, runs=()):
     reports pending — only the console label is under test."""
     monkeypatch.setattr(verify_runs, "open_approve_tasks", lambda: [task])
     monkeypatch.setattr(verify_runs, "forge_token", lambda: "token")
-    monkeypatch.setattr(verify_runs, "recent_runs", lambda client: list(runs))
+    monkeypatch.setattr(verify_runs, "recent_runs", lambda client, tasks: list(runs))
     monkeypatch.setattr(verify_runs, "sha_policy", lambda client: {})
     monkeypatch.setattr(verify_runs, "warrant_requests", dict)
     monkeypatch.setattr(verify_runs, "warrant_id_for", lambda *args: None)
@@ -631,7 +631,7 @@ def test_stamped_warrant_missing_from_fetch_warns_but_still_infers(monkeypatch):
     monkeypatch.setattr(
         verify_runs,
         "recent_runs",
-        lambda client: [{**run_row(1754), "status": "success"}],
+        lambda client, tasks: [{**run_row(1754), "status": "success"}],
     )
     monkeypatch.setattr(verify_runs, "sha_policy", lambda client: {})
     monkeypatch.setattr(verify_runs, "warrant_requests", dict)
@@ -679,7 +679,7 @@ def test_voided_warrant_closes_task_with_the_void_reason(
     task["node_id"] = "n91"
     monkeypatch.setattr(verify_runs, "open_approve_tasks", lambda: [task])
     monkeypatch.setattr(verify_runs, "forge_token", lambda: "token")
-    monkeypatch.setattr(verify_runs, "recent_runs", lambda client: [])
+    monkeypatch.setattr(verify_runs, "recent_runs", lambda client, tasks: [])
     monkeypatch.setattr(verify_runs, "sha_policy", lambda client: {})
     monkeypatch.setattr(
         verify_runs,
@@ -745,7 +745,7 @@ def _run_settled_sweep(
     task["node_id"] = node_id
     monkeypatch.setattr(verify_runs, "open_approve_tasks", lambda: [task])
     monkeypatch.setattr(verify_runs, "forge_token", lambda: "token")
-    monkeypatch.setattr(verify_runs, "recent_runs", lambda client: runs)
+    monkeypatch.setattr(verify_runs, "recent_runs", lambda client, tasks: runs)
     monkeypatch.setattr(verify_runs, "sha_policy", lambda client: bindings or {})
     monkeypatch.setattr(verify_runs, "warrant_requests", lambda: {54: wrec})
     monkeypatch.setattr(verify_runs, "warrant_id_for", lambda node_id: 54)
