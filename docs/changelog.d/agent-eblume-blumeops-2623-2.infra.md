@@ -1,0 +1,1 @@
+paperless-ngx v3 prep: set `PAPERLESS_DBENGINE=postgresql` explicitly on all paperless containers, since v3 no longer infers the database engine from `PAPERLESS_DBHOST`. v2.20.15 (still deployed) ignores the value, so this is safe to merge ahead of the v3 image (service review 2026-11-29, eblume/blumeops#2623).

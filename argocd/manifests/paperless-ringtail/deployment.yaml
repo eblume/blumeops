@@ -72,6 +72,10 @@ spec:
               value: "https://paperless.ops.eblu.me"
             - name: PAPERLESS_REDIS
               value: "redis://localhost:6379"
+            # Explicit engine: paperless-ngx v3 no longer infers it from DBHOST.
+            # v2.20.15 only checks this var for "mariadb", so "postgresql" is a no-op there.
+            - name: PAPERLESS_DBENGINE
+              value: "postgresql"
             - name: PAPERLESS_DBHOST
               value: "blumeops-pg-rw.databases.svc.cluster.local"
             - name: PAPERLESS_DBPORT
