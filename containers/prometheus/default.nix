@@ -28,21 +28,21 @@ let
     nativeBuildInputs = [
       pkgs.gzip
       pkgs.nodejs_22
-      pkgs.pnpm_10
+      pkgs.pnpm_11
       pkgs.pnpmConfigHook
     ];
 
     pnpmDeps = pkgs.fetchPnpmDeps {
       inherit (finalAttrs) pname version;
       src = "${src}/web/ui";
-      pnpm = pkgs.pnpm_10;
+      pnpm = pkgs.pnpm_11;
       pnpmWorkspaces = [
         "@prometheus-io/mantine-ui"
         "@prometheus-io/codemirror-promql"
         "@prometheus-io/lezer-promql"
       ];
-      # TOFU: filled from the pod build (fakeHash round).
-      hash = "sha256-5ywjd7Vck5oqogXxn4/wOtwtgM7dulvxedXjvF29uCk=";
+      # pnpm_11 changes the store hash: fakeHash round to re-derive it in CI.
+      hash = pkgs.lib.fakeHash;
       fetcherVersion = 3;
     };
 

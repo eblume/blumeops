@@ -25,16 +25,16 @@ let
 
     pnpmDeps = pkgs.fetchPnpmDeps {
       inherit (finalAttrs) pname version src;
-      pnpm = pkgs.pnpm_10;
+      pnpm = pkgs.pnpm_11;
       fetcherVersion = 3;
-      hash = "sha256-4mo4E91JC5cucw2kkRpvhGPP/eE6j5CUEhFbxkJpKqw=";
+      hash = pkgs.lib.fakeHash;
     };
 
     nativeBuildInputs = [
       pkgs.makeBinaryWrapper
       pkgs.nodejs_24
       pkgs.pnpmConfigHook
-      pkgs.pnpm_10
+      pkgs.pnpm_11
     ];
 
     buildInputs = [
