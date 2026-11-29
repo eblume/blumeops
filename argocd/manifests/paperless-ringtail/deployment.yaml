@@ -70,10 +70,18 @@ spec:
           env: &paperless-env
             - name: PAPERLESS_URL
               value: "https://paperless.ops.eblu.me"
+            # Host allow-list, set explicitly. v3 builds it from this list plus
+            # localhost and PAPERLESS_URL's host; v2 defaults to "*" when unset.
+            # Covers Caddy (forwards paperless.ops.eblu.me), tailnet clients
+            # (paperless.tail8d86e.ts.net, Tailscale forwards the incoming Host),
+            # and the Alloy blackbox probe (in-cluster service name).
+            - name: PAPERLESS_ALLOWED_HOSTS
+              value: "paperless.ops.eblu.me,paperless.tail8d86e.ts.net,paperless.paperless.svc.cluster.local"
             - name: PAPERLESS_REDIS
               value: "redis://localhost:6379"
-            # Explicit engine: paperless-ngx v3 no longer infers it from DBHOST.
-            # v2.20.15 only checks this var for "mariadb", so "postgresql" is a no-op there.
+            # Documented in the v3 migration guide as required, though v3 still
+            # falls back to postgresql when DBHOST is set. v2.20.15 only checks
+            # this var for "mariadb", so "postgresql" is a no-op there.
             - name: PAPERLESS_DBENGINE
               value: "postgresql"
             - name: PAPERLESS_DBHOST
@@ -178,16 +186,24 @@ spec:
             limits:
               memory: "1Gi"
               cpu: "1000m"
+          # kubelet otherwise sends Host: <podIP>:8000, which the allow-list
+          # rejects (400 DisallowedHost). localhost is always allowed.
           livenessProbe:
             httpGet:
               path: /
               port: 8000
+              httpHeaders:
+                - name: Host
+                  value: localhost
             initialDelaySeconds: 60
             periodSeconds: 30
           readinessProbe:
             httpGet:
               path: /
               port: 8000
+              httpHeaders:
+                - name: Host
+                  value: localhost
             initialDelaySeconds: 30
             periodSeconds: 10
 
