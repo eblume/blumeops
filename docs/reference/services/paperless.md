@@ -1,7 +1,7 @@
 ---
 title: Paperless-ngx
-modified: 2026-09-16
-last-reviewed: 2026-09-16
+modified: 2026-11-29
+last-reviewed: 2026-11-29
 tags:
   - service
 ---
@@ -20,7 +20,7 @@ Self-hosted document management system with OCR, tagging, and full-text search.
 | **Sync policy** | Automated |
 | **Namespace** | `paperless` |
 | **Image** | `registry.ops.eblu.me/blumeops/paperless` |
-| **Tracked upstream version** | `v3.1.3` |
+| **Tracked upstream version** | `v3.5.1` |
 | **Manifests** | `argocd/manifests/paperless-ringtail/` |
 | **Container source** | `containers/paperless/default.nix` (Nix image) |
 | **Upstream** | [paperless-ngx/paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) |
