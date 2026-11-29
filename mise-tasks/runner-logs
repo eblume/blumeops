@@ -23,6 +23,7 @@ Usage:
     mise run runner-logs 474 -j 1 -a 2            # ...second attempt of that job
 """
 
+import math
 import os
 import re
 import subprocess
@@ -43,6 +44,9 @@ OP_TOKEN_REF = "op://vg6xf6vvfmoh5hqjjhlhbeoaie/w3663ffnvkewbftncqxtcpeavy/api-t
 # Workflows using the ringtail nix-container-builder runner; everything else
 # runs on the indri k8s runner.
 RINGTAIL_WORKFLOWS = {"build-container.yaml"}
+
+# The forge caps a page of /actions/runs at 50 rows.
+RUNS_PAGE = 50
 
 app = typer.Typer(add_completion=False)
 
@@ -169,29 +173,47 @@ def fetch_tasks(repo: str, token: str) -> list[dict]:
     return tasks
 
 
-def resolve_run_id(repo: str, run_number: int, token: str) -> int | None:
-    """Map a repo-visible run number to the global run id the API is keyed by.
+def runs_page(repo: str, page: int, token: str) -> dict:
+    """One newest-first page of `/actions/runs`.
 
-    Every `/actions/runs*` route resolves its `{run_id}` with `GetRunByID`, so
-    it wants the global id (1325), not the number in the URL you clicked (25).
-    The listing carries both: `index_in_repo` is the per-repo number.
+    `limit` is only honoured alongside `page`; without it the forge returns the
+    whole history.
     """
-    page = 1
-    while True:
-        resp = api_get(
-            f"/repos/{repo}/actions/runs",
-            params={"page": page, "limit": 50},
-            headers=auth_headers(token),
-            timeout=15,
-        )
-        resp.raise_for_status()
-        batch = resp.json().get("workflow_runs", [])
+    resp = api_get(
+        f"/repos/{repo}/actions/runs",
+        params={"page": page, "limit": RUNS_PAGE},
+        headers=auth_headers(token),
+        timeout=15,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+
+def resolve_run_id(repo: str, run_number: int, token: str) -> int | None:
+    """Map a per-repo run number to the global run id the `/actions/runs*` routes take.
+
+    Runs are newest-first, so this bisects over pages.
+    """
+    first = runs_page(repo, 1, token)
+    total = first.get("total_count")
+    hi = math.ceil(total / RUNS_PAGE) if isinstance(total, int) else 1000
+    lo = 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        batch = (first if mid == 1 else runs_page(repo, mid, token)).get("workflow_runs") or []
         if not batch:
-            return None
+            hi = mid - 1
+            continue
         for run in batch:
             if run.get("index_in_repo") == run_number:
                 return run["id"]
-        page += 1
+        if batch[0].get("index_in_repo", 0) < run_number:
+            hi = mid - 1  # newer than this page: it sits on an earlier one
+        elif batch[-1].get("index_in_repo", 0) > run_number:
+            lo = mid + 1  # older than this page: it sits on a later one
+        else:
+            return None
+    return None
 
 
 def list_run_jobs(repo: str, run_id: int, token: str) -> list[dict] | None:
@@ -214,15 +236,7 @@ def list_run_jobs(repo: str, run_id: int, token: str) -> list[dict] | None:
 
 
 def list_runs(runner: str, repo: str, limit: int, token: str, console: Console) -> None:
-    """List recent workflow runs, grouped by run number."""
-    tasks = fetch_tasks(repo, token)
-
-    # Group tasks by run_number
-    runs: dict[int, list[dict]] = {}
-    for t in tasks:
-        rn = t["run_number"]
-        runs.setdefault(rn, []).append(t)
-
+    """List recent workflow runs, one row per run, newest first."""
     table = Table(title=f"Recent runs — {escape(repo)} (filter: {escape(runner)})")
     table.add_column("Run #", style="cyan", no_wrap=True)
     table.add_column("Status")
@@ -232,40 +246,39 @@ def list_runs(runner: str, repo: str, limit: int, token: str, console: Console) 
     table.add_column("Event")
 
     shown = 0
-    for rn in sorted(runs, reverse=True):
-        if limit > 0 and shown >= limit:
+    page = 1
+    while limit <= 0 or shown < limit:
+        batch = runs_page(repo, page, token).get("workflow_runs") or []
+        if not batch:
             break
+        for run in batch:
+            workflow_id = run.get("workflow_id", "")
+            host = runner_for_workflow(workflow_id)
+            if runner != "all" and host != runner:
+                continue
 
-        jobs = sorted(runs[rn], key=lambda x: x["id"])
-        workflow_id = jobs[0].get("workflow_id", "")
-        host = runner_for_workflow(workflow_id)
-        if runner != "all" and host != runner:
-            continue
+            status = run.get("status", "")
+            if status == "failure":
+                style = "red"
+            elif status in ("running", "waiting"):
+                style = "yellow"
+            elif status == "success":
+                style = "green"
+            else:
+                style = "yellow"
 
-        # Aggregate status: worst status wins
-        statuses = [j.get("status", "") for j in jobs]
-        if "failure" in statuses:
-            status, style = "failure", "red"
-        elif "running" in statuses or "waiting" in statuses:
-            status, style = "running", "yellow"
-        elif all(s == "success" for s in statuses):
-            status, style = "success", "green"
-        else:
-            status, style = statuses[0], "yellow"
-
-        job_names = ", ".join(j.get("name", "?")[:30] for j in jobs)
-        title = (jobs[0].get("display_title") or "")[:40]
-        event = jobs[0].get("event", "")
-
-        table.add_row(
-            str(rn),
-            f"[{style}]{escape(status)}[/{style}]",
-            escape(host),
-            escape(job_names),
-            escape(title),
-            escape(event),
-        )
-        shown += 1
+            table.add_row(
+                str(run.get("index_in_repo", "")),
+                f"[{style}]{escape(status)}[/{style}]",
+                escape(host),
+                escape(workflow_id),
+                escape((run.get("title") or "")[:40]),
+                escape(run.get("trigger_event", "")),
+            )
+            shown += 1
+            if limit > 0 and shown >= limit:
+                break
+        page += 1
 
     console.print(table)
     console.print("\n[dim]Use: mise run runner-logs <run#>        to see jobs in a run[/dim]")

@@ -66,10 +66,25 @@ def _route(request: httpx.Request) -> httpx.Response:
     if path == TASKS_PATH:
         return httpx.Response(200, json={"workflow_runs": []})
     if path == RUNS_PATH:
-        return httpx.Response(
-            200,
-            json={"workflow_runs": [{"id": RUN_ID, "index_in_repo": 474}]},
-        )
+        if request.url.params.get("page") == "1":
+            return httpx.Response(
+                200,
+                json={
+                    "total_count": 1,
+                    "workflow_runs": [
+                        {
+                            "id": RUN_ID,
+                            "index_in_repo": 474,
+                            "workflow_id": "build-container.yaml",
+                            "status": "success",
+                            "trigger_event": "push",
+                            "title": "t",
+                            "commit_sha": "abc",
+                        }
+                    ],
+                },
+            )
+        return httpx.Response(200, json={"total_count": 1, "workflow_runs": []})
     if path == JOBS_PATH:
         return httpx.Response(
             200, json=[{"id": 7, "name": "build", "status": "success", "attempt": 1}]
@@ -212,6 +227,70 @@ def test_runner_logs_explicit_token_stays_direct(monkeypatch, runner_logs, recor
     for req in requests:
         assert str(req.url).startswith(DIRECT_API + "/")
         assert req.headers["authorization"] == "token human-tok"
+
+
+def _runs_fixture(total: int) -> list[dict]:
+    """Newest-first rows: index_in_repo total..1, id = index * 10."""
+    return [
+        {
+            "id": n * 10,
+            "index_in_repo": n,
+            "workflow_id": "build-container.yaml" if n % 2 else "deploy-fly.yaml",
+            "status": "success",
+            "trigger_event": "push",
+            "title": f"run {n}",
+            "commit_sha": "abc",
+        }
+        for n in range(total, 0, -1)
+    ]
+
+
+def test_resolve_run_id_bisects_pages(monkeypatch, runner_logs):
+    rows = _runs_fixture(130)
+    page_requests: list[int] = []
+
+    def fake_api_get(path, **kwargs):
+        assert path == f"/repos/{REPO}/actions/runs"
+        page = kwargs["params"]["page"]
+        assert kwargs["params"]["limit"] == 50
+        page_requests.append(page)
+        batch = rows[(page - 1) * 50 : page * 50]
+        return httpx.Response(
+            200,
+            json={"total_count": len(rows), "workflow_runs": batch},
+            request=httpx.Request("GET", f"{BROKER}/api/v1{path}"),
+        )
+
+    monkeypatch.setattr(runner_logs, "api_get", fake_api_get)
+    assert runner_logs.resolve_run_id(REPO, 77, "tok") == 770
+    assert len(page_requests) <= 10
+    page_requests.clear()
+    assert runner_logs.resolve_run_id(REPO, 1, "tok") == 10
+    assert len(page_requests) <= 10
+    page_requests.clear()
+    assert runner_logs.resolve_run_id(REPO, 999, "tok") is None
+    assert len(page_requests) <= 10
+
+
+def test_list_runs_filters_by_runner_one_row_per_run(monkeypatch, runner_logs):
+    from rich.console import Console
+
+    rows = _runs_fixture(4)  # 4 deploy, 3 build, 2 deploy, 1 build
+    monkeypatch.setattr(
+        runner_logs,
+        "runs_page",
+        lambda repo, page, token: {
+            "total_count": 4,
+            "workflow_runs": rows if page == 1 else [],
+        },
+    )
+    console = Console(record=True, width=200)
+    runner_logs.list_runs("ringtail", REPO, 0, "tok", console)
+    out = console.export_text()
+    assert "build-container.yaml" in out
+    assert "deploy-fly.yaml" not in out
+    assert "run 3" in out and "run 1" in out
+    assert "run 4" not in out and "run 2" not in out
 
 
 def test_runner_logs_broker_mode_never_reads_op(monkeypatch, runner_logs, recorded):
