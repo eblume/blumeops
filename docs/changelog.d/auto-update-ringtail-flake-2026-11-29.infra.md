@@ -1,0 +1,1 @@
+Ringtail flake inputs rolled by the scheduled `Ringtail Flake Update` run of 2026-11-29: nixpkgs `94c3211` -> `2ced669`; home-manager `8e2c522` -> `6480d7d`; kernel bump `6.18.57` -> `6.18.65`, a reboot follows the apply.
