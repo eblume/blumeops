@@ -1,0 +1,1 @@
+`mise run verify-runs` in a broker-only agent session (no hephd) now reports the Approve-task sweep as skipped and exits 0, instead of failing on `heph list` before any forge read (eblume/blumeops#2625).
