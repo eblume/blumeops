@@ -78,15 +78,18 @@ are marked under "After cutover".
 - Open: rename `immich-ringtail` back to `immich`. The `-ringtail`
   suffix is still live (`argocd/apps/immich-ringtail.yaml`,
   `argocd/manifests/immich-ringtail/`).
-- Unverified: whether the minikube `immich-pg` PVC and its `Retain`
-  PV have been deleted. Check with `kubectl` from a gilbert host.
+- Done with the cluster: the minikube `immich-pg` PVC and its `Retain`
+  PV went away when minikube was deleted in the [[retire-minikube]]
+  phase 5 decommission (2026-06-11). No separate cleanup is needed.
 
 ## Verification (definition of done)
 
 - `photos.ops.eblu.me` works for a real session, including ML search.
-- Source minikube has no `immich` pods, no `immich-pg`, no PVCs.
-- Memory pressure on minikube has dropped (≥1.5 GiB reclaimed). Check
-  `docker stats minikube` on indri. Not verified from the pod.
+- ~~Source minikube has no `immich` pods, no `immich-pg`, no PVCs.~~
+  Closed by the [[retire-minikube]] retirement: minikube no longer exists.
+- ~~Memory pressure on minikube has dropped (≥1.5 GiB reclaimed).~~
+  Closed by the [[retire-minikube]] retirement: minikube was deleted, so
+  there is no reclaim to measure.
 - Nightly borgmatic run after the cutover completes successfully,
   with the immich-pg archive showing the new source. Not verified
   from the pod.
