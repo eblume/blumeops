@@ -1,0 +1,1 @@
+The immich cutover and decommission card now records the completed cutover (photos served from ringtail, minikube immich gone, borgmatic flipped) instead of the pre-cutover plan, and marks the remaining rename and PVC cleanup as open (eblume/blumeops#2621).
