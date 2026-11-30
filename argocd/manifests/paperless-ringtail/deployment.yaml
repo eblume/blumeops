@@ -166,6 +166,19 @@ spec:
             # etc.) land on the container overlay.
             - name: tmp
               mountPath: /tmp
+        # v3 moved search to Tantivy and the Whoosh index is one-way; this
+        # rebuilds it after migrate. The index lives in the data emptyDir, so
+        # --if-needed finds no stamp on a fresh pod and reindexes on each start.
+        - name: reindex
+          image: registry.ops.eblu.me/blumeops/paperless:kustomized
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          command: ["paperless-ngx", "document_index", "reindex", "--if-needed", "--no-progress-bar"]
+          env: *paperless-env
+          volumeMounts: *paperless-mounts
       containers:
         - name: web
           image: registry.ops.eblu.me/blumeops/paperless:kustomized
