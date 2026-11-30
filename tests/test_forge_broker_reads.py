@@ -119,6 +119,24 @@ def test_verify_runs_broker_reads_tasks_and_policy(monkeypatch, verify_runs, rec
     assert kwargs_seen[0]["trust_env"] is False
 
 
+def test_verify_runs_broker_only_skips_heph_sweep(monkeypatch, verify_runs, recorder):
+    """No hephd in the agent pod: main() must return before heph list (the
+    recorder fails any subprocess) and before any forge or horkos read."""
+    requests, _, _ = recorder
+    _clear(monkeypatch)
+    _broker_env(monkeypatch)
+    printed: list[str] = []
+
+    class _Console:
+        def print(self, *objects, **kwargs):
+            printed.append(" ".join(str(o) for o in objects))
+
+    monkeypatch.setattr(verify_runs, "console", _Console())
+    verify_runs.main(dry_run=True)
+    assert requests == []
+    assert any("sweep skipped" in m for m in printed)
+
+
 def test_recent_runs_maps_run_row(monkeypatch, verify_runs, recorder):
     _clear(monkeypatch)
     _broker_env(monkeypatch)

@@ -42,6 +42,14 @@ verify_runs = _load("verify-runs")
 request_run = _load("request-run")
 
 
+@pytest.fixture(autouse=True)
+def _direct_path(monkeypatch):
+    """These audits exercise the direct (heph + forge token) path; a pod shell
+    exporting TALOS_BROKER_* would otherwise send main() down the broker skip."""
+    monkeypatch.delenv("TALOS_BROKER_URL", raising=False)
+    monkeypatch.delenv("TALOS_BROKER_TOKEN", raising=False)
+
+
 def rec(action: str, sha: str, inputs: dict) -> dict:
     """A row as GET /api/requests returns it — `inputs` is the raw JSON text
     of the DB column, not a decoded dict."""

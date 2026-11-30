@@ -61,8 +61,10 @@ reads them straight from the queue: every self-filed request from the last
 `--since-days` days is listed with its outcome, and a settled success still
 gets the SHA-binding audit. The queue record is the whole signal.
 
-Run it from any agent session (`mise run verify-runs`) — it needs heph and
-the bot's forge token, nothing privileged. Idempotent; safe to run anytime.
+Run it from any host with heph (`mise run verify-runs`); it needs heph for the
+tasks and the bot's forge token, nothing privileged. A session that exports
+TALOS_BROKER_* (the agent pod, which has no hephd) reports the sweep as skipped
+and exits 0 instead. Idempotent; safe to run anytime.
 
 Usage: mise run verify-runs [--dry-run] [--since-days N]
 """
@@ -529,6 +531,12 @@ def main(
         int, typer.Option("--since-days", help="Window for the self-filed request report")
     ] = 14,
 ) -> None:
+    if broker():
+        console.print(
+            "[yellow]Approve-task sweep skipped: broker-only session, no hephd to read "
+            "the tasks from. Run verify-runs from a host with heph to audit the queue.[/yellow]"
+        )
+        return
     tasks = open_approve_tasks()
     warrants = warrant_requests()
     self_filed = self_filed_requests(warrants, time.time() - since_days * 86400)
