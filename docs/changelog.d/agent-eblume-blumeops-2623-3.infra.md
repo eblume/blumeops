@@ -1,0 +1,1 @@
+The eval-based FOD check now accepts the goModules shape of buf and aws-lc (GOTOOLCHAIN and modRoot in structuredAttrs), the debugpy and rubberband unpackDir source postFetches, and seven reviewed fetchpatch postFetch texts for the paperless patches.
