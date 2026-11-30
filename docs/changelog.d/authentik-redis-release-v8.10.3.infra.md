@@ -1,1 +1,1 @@
-authentik-redis v8.10.3: auto-pin from eblume/blumeops `9a36c5b` — image pin bumped to `v8.10.3-9a36c5b-nix`.
+authentik-redis v8.10.3: auto-pin from eblume/blumeops `e57c884` — image pin bumped to `v8.10.3-e57c884-nix`.
