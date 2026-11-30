@@ -13,7 +13,7 @@ resources:
 
 images:
   - name: registry.ops.eblu.me/blumeops/paperless
-    newTag: v2.20.15-f403fce-nix
+    newTag: v3.5.1-4ebeb6c-nix@sha256:d3f12db029cf8359d3331d082eecf6e9775ef343ecd7ac4cdf30e7bab34a739c
   # amd64 valkey built via nix (the v8.1.7-ecded30 tag without -nix is the
   # arm64 Alpine build for indri and fails on ringtail with exec format error)
   - name: docker.io/library/redis
