@@ -197,8 +197,8 @@ Service-specific notes:
   `blumeops-pg-rw.databases.svc.cluster.local`, verify row counts
   (feeds, entries, users). Update the borgmatic miniflux entry from
   port 5432 → 5434.
-- **navidrome:** copy the 10Gi `navidrome-data` PVC via helper pods
-  (wave-1 mealie technique); music stays read-only NFS from sifaka.
+- **navidrome:** copy the 10Gi `navidrome-data` PVC via a one-shot helper
+  pod mounting both PVCs; music stays read-only NFS from sifaka.
 - **torrent + kiwix:** share the sifaka `torrents` NFS export —
   recreate the NFS PV/PVC pair on ringtail (paperless pattern).
   kiwix's zim-watcher CronJob runs `kubectl` against its own
