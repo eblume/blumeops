@@ -13,7 +13,7 @@
 #   build-system-pkgs   a17819c85163988e063806ffc4f6d2716bc8ead8  https://forge.ops.eblu.me/mirrors/build-system-pkgs.git
 #   pyproject-nix       ddc400a6883b042646d0940e65971bb7f7e96107  https://forge.ops.eblu.me/mirrors/pyproject.nix.git
 #   uv2nix              7aba73a3d85454f1118f8cf9de97979b4d26bcac  https://forge.ops.eblu.me/mirrors/uv2nix.git
-#   nixpkgs pin       c3eea5b2156db11c7eeeada3dc737711255b253e  (containers/flake.lock)
+#   nixpkgs pin       2ced669bc364aaadc953d5891c0d3edb6f521a00  (containers/flake.lock)
 #   python            3.14
 #
 # The resolved third-party venv closure of authentik's root project — local
@@ -35,7 +35,7 @@
       "pyproject-nix" = { url = "https://forge.ops.eblu.me/mirrors/pyproject.nix.git"; rev = "ddc400a6883b042646d0940e65971bb7f7e96107"; };
       "uv2nix" = { url = "https://forge.ops.eblu.me/mirrors/uv2nix.git"; rev = "7aba73a3d85454f1118f8cf9de97979b4d26bcac"; };
     };
-    nixpkgs = { rev = "c3eea5b2156db11c7eeeada3dc737711255b253e"; };
+    nixpkgs = { rev = "2ced669bc364aaadc953d5891c0d3edb6f521a00"; };
     python = "3.14";
   };
 

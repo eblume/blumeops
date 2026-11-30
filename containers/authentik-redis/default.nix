@@ -35,7 +35,7 @@ let
 in
 
 # Guards the pin's own redis: a flake.lock bump that moves it forces a look at this override.
-assert pkgs.redis.version == "8.8.2";
+assert pkgs.redis.version == "8.8.4";
 
 pkgs.dockerTools.buildLayeredImage {
   name = "blumeops/authentik-redis";
