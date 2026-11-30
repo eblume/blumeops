@@ -29,4 +29,4 @@ configMapGenerator:
       - release-targets.json
 images:
   - name: registry.ops.eblu.me/blumeops/horkos
-    newTag: v0.6.8-4be4b7d-nix@sha256:181a9eb16d5f8871a2d6466c02ef6f27ca5997d9ba30497f15edc92e18a0361e
+    newTag: v0.6.9-674dd78-nix@sha256:d6854bba504371e0544581382bfe948d13dc4186468ad29da0a4477e8f32f1b2
