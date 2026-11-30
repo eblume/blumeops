@@ -2,8 +2,8 @@
 #
 # Replaces the from-source Dockerfile build (s6-overlay) with nixpkgs'
 # paperless-ngx, which already bundles the full OCR/imaging closure
-# (tesseract, ghostscript, imagemagick, qpdf, poppler, jbig2enc) and the
-# NLTK data via wrappers — so the image stays lean.
+# (tesseract, ghostscript, imagemagick, qpdf, poppler, jbig2enc) — so the
+# image stays lean.
 #
 # Unlike the upstream s6 image, this image does NOT run all processes
 # itself. Paperless is multi-process; on ringtail it runs as four
@@ -20,12 +20,12 @@
 # service-versions.yaml (enforced by container-version-check).
 let
   nixpkgs = fetchTarball {
-    url = "https://github.com/NixOS/nixpkgs/archive/ef34387ddd751e1ab8857adf4676492d32eb24ec.tar.gz";
-    sha256 = "0wfp59yxnxram68zv0g1jpy0bldls5fph1kxpm216fcrqbnhl8bs";
+    url = "https://github.com/NixOS/nixpkgs/archive/78cc855faf4382e44b781c23bf9f456b924ef0e2.tar.gz";
+    sha256 = "1vhxplcijq7zxcjffs1sjc668lv01158h2hcms99qv1z61rfaawp";
   };
   pkgs = import nixpkgs { system = "x86_64-linux"; };
 
-  version = "3.1.3";
+  version = "3.5.1";
 
   app = pkgs.paperless-ngx;
 
@@ -36,7 +36,6 @@ let
 
   paperless-web = pkgs.writeShellScriptBin "paperless-web" ''
     export PYTHONPATH="${pythonPath}"
-    export PAPERLESS_NLTK_DIR="${app.nltkDataDir}"
     exec ${app.python.pkgs.granian}/bin/granian \
       --interface asginl --ws \
       --host 0.0.0.0 --port 8000 \
@@ -64,7 +63,6 @@ pkgs.dockerTools.buildLayeredImage {
     # override `command` in their k8s manifests.
     Cmd = [ "${paperless-web}/bin/paperless-web" ];
     Env = [
-      "PAPERLESS_NLTK_DIR=${app.nltkDataDir}"
       "SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
       "PYTHONUNBUFFERED=1"
       "PNGX_CONTAINERIZED=1"
