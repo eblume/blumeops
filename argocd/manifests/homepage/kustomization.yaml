@@ -18,7 +18,7 @@ resources:
 
 images:
   - name: registry.ops.eblu.me/blumeops/homepage
-    newTag: v2.4.0-49aa281-nix@sha256:5e6dfa021248d65a1654b43bc3845d477516f73b1db782da4ea1aeb18f422f71
+    newTag: v2.4.0-e57c884-nix@sha256:651ebeba08a10fdfe3e8a726e12b6cd1ac2f78bee63a4a8c0d822c7178d18a58
 
 configMapGenerator:
   - name: homepage-config
