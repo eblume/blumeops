@@ -1,7 +1,7 @@
 ---
 title: Migrate Wave 1 (paperless, teslamate, mealie) to Ringtail
-modified: 2026-06-03
-last-reviewed: 2026-06-03
+modified: 2026-11-30
+last-reviewed: 2026-11-30
 tags:
   - how-to
   - operations
@@ -22,6 +22,11 @@ non-observability tenants left on minikube. Following
 decommission. The final phase — everything else, the forgejo-runner,
 and minikube itself — is planned in [[retire-minikube]].
 
+**Status:** complete. The three apps run on ringtail (`paperless-ringtail`,
+`teslamate-ringtail`, `mealie-ringtail`) and minikube was deleted in the
+[[retire-minikube]] execution on 2026-06-11. The sections below are the
+plan as written, kept as the record of the cutover.
+
 ## End state
 
 - `paperless`, `teslamate`, and `mealie` run on ringtail k3s in their
@@ -34,8 +39,8 @@ and minikube itself — is planned in [[retire-minikube]].
   copied to a ringtail PVC.
 - paperless media still lives on [[sifaka]] via NFS (RWX, 500 GiB),
   mounted from ringtail pods. teslamate has no file state.
-- Routing: `paperless.ops.eblu.me`, `teslamate.ops.eblu.me`, and
-  `mealie.ops.eblu.me` (Caddy on indri) proxy to Tailscale
+- Routing: `paperless.ops.eblu.me`, `tesla.ops.eblu.me`, and
+  `meals.ops.eblu.me` (Caddy on indri) proxy to Tailscale
   ProxyGroup ingresses on ringtail. Service names are unchanged.
 - The minikube manifests and the `paperless`/`teslamate`/`mealie`
   databases inside indri's `blumeops-pg` are removed only after
