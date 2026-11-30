@@ -1,0 +1,1 @@
+Bump nixpkgs lock to 2ced669 (containers/flake.lock); move homepage and prometheus to pnpm_11 (pnpm_10 is insecure at the new pin); transmission 4.1.4 and authentik-redis redis-8.8.4 version asserts; allowlist three authentik fetchpatch postFetch texts.

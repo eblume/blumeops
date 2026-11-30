@@ -1053,7 +1053,7 @@ def family_of(drv: dict) -> str | None:
         return "pnpmDeps"
     if (drv.get("name") or "").startswith("caddy-src-with-plugins-"):
         return "caddyDeps"
-    if "GOTOOLCHAIN" in env and "modRoot" in env:
+    if all(k in env or k in sa for k in ("GOTOOLCHAIN", "modRoot")):
         return "goModules"
     build_phase = phase_attrs(drv).get("buildPhase") or ""
     if "create-vendor-staging" in build_phase:

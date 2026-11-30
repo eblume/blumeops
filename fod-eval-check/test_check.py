@@ -564,6 +564,25 @@ def test_family_of_reads_cargo_buildphase_from_structured_attrs():
     assert classify.family_of(no_marker) is None
 
 
+def test_family_of_reads_gomodules_markers_from_either_attr_set():
+    both_sa = {
+        "builder": "/nix/store/x-bash/bin/bash",
+        "structuredAttrs": {"GOTOOLCHAIN": "local", "modRoot": "./"},
+    }
+    assert classify.family_of(both_sa) == "goModules"
+    both_env = {
+        "builder": "/nix/store/x-bash/bin/bash",
+        "env": {"GOTOOLCHAIN": "local", "modRoot": "./"},
+    }
+    assert classify.family_of(both_env) == "goModules"
+    # one marker alone is not the goModules shape (near-miss: the other key is missing)
+    only_toolchain = {
+        "builder": "/nix/store/x-bash/bin/bash",
+        "structuredAttrs": {"GOTOOLCHAIN": "local"},
+    }
+    assert classify.family_of(only_toolchain) is None
+
+
 def test_nat_of_matches_versioned_dart_source_deps():
     assert classify.nat_of("dart-source-deps") == "nat:dart-source-deps"
     assert classify.nat_of("dart-source-deps-3.12.2") == "nat:dart-source-deps"
