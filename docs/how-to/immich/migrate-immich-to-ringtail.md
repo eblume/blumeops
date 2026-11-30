@@ -128,8 +128,8 @@ file).
 
 ## Related
 
-- [[migrate-wave1-ringtail]] — the next chain in the indri-k8s
-  decommission: paperless, teslamate, and mealie
+- [[retire-minikube]] — the umbrella plan for the rest of the indri-k8s
+  decommission (wave 1: paperless, teslamate, mealie, completed)
 - [[connect-to-postgres]] — getting a psql session against CNPG
 - [[ringtail]] — the target cluster
 - [[cnpg-on-ringtail]], [[immich-pg-on-ringtail]],

@@ -31,7 +31,7 @@ Move every remaining Kubernetes workload off `minikube-indri` onto
 service on indri (ansible-managed), and decommission minikube
 entirely. This is the umbrella plan for the final act of the
 indri-k8s decommission that began with [[migrate-immich-to-ringtail]]
-and [[migrate-wave1-ringtail]].
+and the wave-1 migration (paperless, teslamate, mealie) it completed.
 
 **Trigger:** prometheus container builds (runs #587/#589, 2026-06-10)
 killed Docker Desktop on indri at the ~33-minute mark — the runner
@@ -74,7 +74,7 @@ has been chronically overcommitted (OOM episodes 2026-04 and
 ### No data loss (downtime is fine)
 
 Cold cutovers per service, same discipline as
-[[migrate-wave1-ringtail]]: quiesce the source, copy, **verify, then**
+[[immich-cutover-and-decommission]]: quiesce the source, copy, **verify, then**
 flip routing; never drop the source until the ringtail side has
 served real traffic. Run a manual [[borgmatic]] backup before each
 data-bearing phase as the backstop.

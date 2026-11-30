@@ -1,6 +1,6 @@
 # PostgreSQL Cluster for blumeops services on ringtail k3s.
 #
-# Wave-1 indri-k8s decommission target (see [[migrate-wave1-ringtail]]),
+# Wave-1 indri-k8s decommission target (see [[retire-minikube]]),
 # now also absorbing the remaining minikube blumeops-pg tenants per
 # [[retire-minikube]]: paperless + teslamate (wave 1), miniflux
 # (phase 1), and eventually authentik (phase 2) — each migrated via

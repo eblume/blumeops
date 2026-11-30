@@ -3,7 +3,7 @@
 # Single gunicorn process (the Nix image's default `mealie-run` entrypoint
 # runs init_db then gunicorn), serving the prebuilt frontend. DB is SQLite
 # on the mealie-data PVC; its contents are copied from the minikube PVC at
-# cutover. See [[migrate-wave1-ringtail]].
+# cutover. See [[retire-minikube]].
 apiVersion: apps/v1
 kind: Deployment
 metadata:
