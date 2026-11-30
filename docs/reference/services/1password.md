@@ -1,7 +1,7 @@
 ---
 title: 1Password
-modified: 2026-05-22
-last-reviewed: 2026-05-22
+modified: 2026-11-30
+last-reviewed: 2026-11-30
 tags:
   - service
   - secrets
@@ -24,7 +24,7 @@ Root credential store for all BlumeOps secrets. Kubernetes workloads read items 
 1Password Cloud
       |
       v
-1Password Connect (namespace: 1password, deployed on both indri and ringtail)
+1Password Connect (namespace: 1password, on ringtail's k3s cluster)
       |
       v
 External Secrets Operator (namespace: external-secrets)
@@ -33,9 +33,9 @@ External Secrets Operator (namespace: external-secrets)
 Native Kubernetes Secrets
 ```
 
-**ClusterSecretStore:** `onepassword-blumeops` (same name on both clusters).
+**ClusterSecretStore:** `onepassword-blumeops`.
 
-Services reference 1Password items via `ExternalSecret` manifests. The `k3s-ringtail` cluster runs a `onepassword-connect` deployment (`1password-connect-ringtail` app) talking to the vault.
+Services reference 1Password items via `ExternalSecret` manifests. The `k3s-ringtail` cluster runs a `onepassword-connect` deployment (`1password-connect-ringtail` app) talking to the vault. It is the only cluster: indri's minikube was retired in [[retire-minikube]].
 
 ## Direct Access
 
