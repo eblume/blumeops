@@ -41,8 +41,7 @@ let
         "@prometheus-io/codemirror-promql"
         "@prometheus-io/lezer-promql"
       ];
-      # pnpm_11 changes the store hash: fakeHash round to re-derive it in CI.
-      hash = pkgs.lib.fakeHash;
+      hash = "sha256-sf3EVFFa0/iH7FiKnFr0kwebA8Fa2MUmPoZCTWkdgCM=";
       fetcherVersion = 3;
     };
 
