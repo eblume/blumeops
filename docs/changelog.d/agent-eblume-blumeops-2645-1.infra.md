@@ -1,0 +1,1 @@
+ArgoCD: the talos container now sets `TALOS_ARGOCD_TOKEN_REF` (`op://agents/talos-argocd-readonly/credential`), so the server can hand sessions `ARGOCD_AUTH_TOKEN` once the talos pin carrying eblume/talos#831 deploys; inert on the current pin (eblume/blumeops#2645).

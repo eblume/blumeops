@@ -257,6 +257,8 @@ spec:
               value: "https://horkos.ops.eblu.me"
             - name: TALOS_ARGOCD_SERVER
               value: "argocd.ops.eblu.me"
+            - name: TALOS_ARGOCD_TOKEN_REF
+              value: "op://agents/talos-argocd-readonly/credential"
             - name: TALOS_OIDC_ISSUER
               value: "https://authentik.ops.eblu.me/application/o/talos/"
             - name: TALOS_OR_REFERER
