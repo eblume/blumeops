@@ -1,0 +1,1 @@
+containers: fold alloy, tempo and unpoller onto the shared nixpkgs lock (eblume/blumeops#2553). Their go_1_27 toolchain now comes from containers/flake.lock; each keeps a Go version assert, and the self-pins are gone.
