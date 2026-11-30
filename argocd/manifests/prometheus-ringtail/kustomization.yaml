@@ -10,7 +10,7 @@ resources:
 
 images:
   - name: registry.ops.eblu.me/blumeops/prometheus
-    newTag: v3.14.0-3924457-nix@sha256:2069f69e8afcef147e3d34b0c7246a84a38b32b09eaa4b3ede2e9e6e80aeefae
+    newTag: v3.14.0-e57c884-nix@sha256:a468dcc53ef6aa9b370e5902fb7c3e7d22dc979bb51cbcac09ce18f1587618f8
 
 configMapGenerator:
   - name: prometheus-config
