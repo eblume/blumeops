@@ -1885,6 +1885,125 @@ groups:
                     type: and
               refId: C
 
+      - uid: talos-executor-ephemeral-high
+        title: TalosExecutorEphemeralHigh
+        condition: C
+        # Fires when the executor container's pod-tmp usage (its $HOME minus
+        # PVC subPaths, plus /tmp) stays above 80% of the executor's own
+        # 70Gi limit, before the kubelet evicts the pod. A lower bound on the
+        # container's usage. noDataState: OK until the pin carries the
+        # talos_executor_ephemeral_* gauges (eblume/talos#829); the stale rule
+        # covers a gauge that stops updating.
+        for: 5m
+        noDataState: OK
+        execErrState: Alerting
+        annotations:
+          summary: >-
+            talos executor ephemeral storage above 80% of its 70Gi limit for 5m
+          runbook_url: https://docs.eblu.me/how-to/runbooks/runbook-talos-executor-ephemeral
+        labels:
+          severity: warning
+          service: talos
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              expr: >-
+                talos_executor_ephemeral_bytes / talos_executor_ephemeral_limit_bytes
+              interval: ""
+              refId: A
+          - refId: B
+            datasourceUid: "__expr__"
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              settings:
+                mode: dropNN
+              refId: B
+          - refId: C
+            datasourceUid: "__expr__"
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0.8
+                  operator:
+                    type: and
+              refId: C
+
+      - uid: talos-executor-ephemeral-stale
+        title: TalosExecutorEphemeralStale
+        condition: C
+        # Fires when the executor's pod-tmp gauges stop being trustworthy:
+        # the last successful measurement is over 900 s old (idle cadence is
+        # 300 s), or measurements are failing. The bytes gauge keeps its last
+        # good value across failures and the server never clears it, so the
+        # ratio rule alone would sit quiet while usage climbs. noDataState: OK
+        # until the pin carries the gauges (eblume/talos#829).
+        for: 15m
+        noDataState: OK
+        execErrState: Alerting
+        annotations:
+          summary: >-
+            talos executor ephemeral storage gauge stale or failing for 15m
+          runbook_url: https://docs.eblu.me/how-to/runbooks/runbook-talos-executor-ephemeral
+        labels:
+          severity: warning
+          service: talos
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              expr: >-
+                (time() - talos_executor_ephemeral_measured_timestamp_seconds > 900)
+                or (talos_executor_ephemeral_measure_failures_consecutive > 0)
+              interval: ""
+              refId: A
+          - refId: B
+            datasourceUid: "__expr__"
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              settings:
+                mode: dropNN
+              refId: B
+          - refId: C
+            datasourceUid: "__expr__"
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0
+                  operator:
+                    type: and
+              refId: C
+
       - uid: talos-event-loop-lag
         title: TalosEventLoopLag
         condition: C
