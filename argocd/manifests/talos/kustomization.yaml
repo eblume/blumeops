@@ -36,4 +36,4 @@ configMapGenerator:
 # merging that PR is the deploy gate.
 images:
   - name: registry.ops.eblu.me/blumeops/talos
-    newTag: v0.4.568-c822752-nix@sha256:d77143a551bb93bccc3ad2f4fd417fa171b6334d5f416974d37a21a203ab555e
+    newTag: v0.4.571-05a2d63-nix@sha256:11c002442a4088093e9fe36544d097606e49a76ae19e556b16b1de0764895a0d
