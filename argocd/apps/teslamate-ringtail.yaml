@@ -3,7 +3,7 @@
 # Wave-1 indri-k8s decommission. Staging deployment; the minikube
 # `teslamate` app stays in parallel until cutover (migrate the teslamate
 # database, drop the minikube tailscale ingress, flip Caddy). See
-# [[migrate-wave1-ringtail]].
+# [[retire-minikube]].
 #
 # Prerequisites:
 # - databases-ringtail blumeops-pg (teslamate database + role; cube +

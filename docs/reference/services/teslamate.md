@@ -72,4 +72,4 @@ Uses Tesla Owner API via OAuth:
 - [[postgresql]] - Data storage
 - [[grafana]] - Dashboards
 - [[borgmatic]] - Database backup
-- [[migrate-wave1-ringtail]] - Migration off minikube
+- [[retire-minikube]] - Migration off minikube

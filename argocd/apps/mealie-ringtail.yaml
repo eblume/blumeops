@@ -2,7 +2,7 @@
 #
 # Wave-1 indri-k8s decommission. Staging deployment; the minikube `mealie`
 # app stays in parallel until cutover (copy SQLite PVC, drop the minikube
-# tailscale ingress, flip Caddy). See [[migrate-wave1-ringtail]].
+# tailscale ingress, flip Caddy). See [[retire-minikube]].
 #
 # Prerequisites:
 # - external-secrets-ringtail (onepassword-blumeops ClusterSecretStore)

@@ -4,7 +4,7 @@
 # (TeslaMate.Release.migrate), then starts the release — so no command
 # override is needed. Stateless; all data lives in the teslamate database
 # on the ringtail blumeops-pg (DATABASE_HOST already an in-cluster name,
-# unchanged from minikube). See [[migrate-wave1-ringtail]].
+# unchanged from minikube). See [[retire-minikube]].
 apiVersion: apps/v1
 kind: Deployment
 metadata:
