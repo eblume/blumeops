@@ -9,7 +9,7 @@ resources:
 
 images:
   - name: registry.ops.eblu.me/blumeops/alloy
-    newTag: v1.22.0-0ce3718-nix@sha256:e63d1bf52b31ad003cd07b5df98f6fecd8ac63970373a796f0505fdf47bcba8d
+    newTag: v1.22.0-8fceb97-nix@sha256:09151497584953b8ab51ae373537d231c63ff4993e08929cf2a306d245371a93
 
 configMapGenerator:
   - name: alloy-tracing-config
