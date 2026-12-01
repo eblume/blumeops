@@ -12,7 +12,7 @@ resources:
 images:
   - name: grafana/tempo
     newName: registry.ops.eblu.me/blumeops/tempo
-    newTag: v3.1.1-b951c59-nix@sha256:bc5ddd4ff18d5a259a0757dcbbffb80c9a2c25ca53f8b51a7ca68c56cf5677e2
+    newTag: v3.1.1-8fceb97-nix@sha256:a7aee5bf875a2d7454bd742ad430a866687595255b9f37b66f6792d5c781b167
 
 configMapGenerator:
   - name: tempo-config
