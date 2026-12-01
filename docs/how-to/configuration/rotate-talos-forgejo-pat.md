@@ -1,6 +1,6 @@
 ---
 title: Rotate the talos Forgejo bot PAT
-modified: 2026-10-17
+modified: 2026-12-01
 last-reviewed: 2026-10-15
 tags:
   - how-to
@@ -142,7 +142,14 @@ path, below, passes `--ci`). What it does, numbered:
    never left behind. The cleanup catches every exception (a missed
    biometric prompt included) and re-raises the original error.
 6. **Write the vault**: `op://agents/talos-forgejo-token/api-token` + set the
-   item's `expires` field to the next-due date (`--days`, default 90).
+   item's `expires` field to the next-due date (`--days`, default 90). Then
+   publish the same date as a comment on eblume/blumeops#1656 — `talos PAT
+   next rotation due YYYY-MM-DD`, posted with the new PAT. Sessions have no
+   `op`, so this comment is how the cron age check reads the due date
+   (see [Reading the next-due date](#reading-the-next-due-date)). A failed
+   post is a loud warning, not a stop: the vault already holds the new token,
+   so the run continues to steps 7 and 8 and its summary says the record is
+   missing. Post the comment by hand before the next cron check.
 7. **Roll the talos pods**:
    `kubectl -n talos rollout restart deployment/talos`
    then `rollout status deployment/talos --timeout=300s` — kubectl's own config
@@ -187,6 +194,34 @@ sessions run the old one — both work. Until the next run, the bot holds
 two or more live tokens (one per skipped run; harmless: both scopes are
 the bot's own, and the run's post-check after a full rotation still asserts
 the one-live-token invariant).
+
+## Reading the next-due date
+
+A session cannot run `op`, so it reads the due date from the record in step 6:
+the newest comment on eblume/blumeops#1656 whose author is `talos` (the rotation)
+or `eblume` (the seed, posted by hand), and whose body starts with
+`talos PAT next rotation due `. The date is not a secret, and the repo is
+public, so the read needs no token: no `Authorization` header.
+
+```bash
+# Anonymous read of a public repo. Stops on an HTTP error or a short page
+# (fewer than the 50-comment limit: the last one).
+page=1
+while :; do
+  batch=$(curl -sf \
+    "https://forge.ops.eblu.me/api/v1/repos/eblume/blumeops/issues/1656/comments?limit=50&page=$page") || break
+  jq -r '.[] | select((.user.login == "talos" or .user.login == "eblume") and (.body | startswith("talos PAT next rotation due "))) | .body' <<<"$batch"
+  [ "$(jq length <<<"$batch")" -lt 50 ] && break
+  page=$((page + 1))
+done | tail -1
+```
+
+The last line printed is the live due date: comments come back oldest first,
+so the newest match is the live one. The seed is the one human-posted record;
+a rotation's record always supersedes it. If nothing prints, the record is
+missing (a rotation whose post failed, or none has run since the seed): read
+`op://agents/talos-forgejo-token/expires` on gilbert and post the comment by
+hand as `talos PAT next rotation due YYYY-MM-DD`.
 
 ## Known limitation
 
