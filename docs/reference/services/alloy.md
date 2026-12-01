@@ -1,7 +1,7 @@
 ---
 title: Alloy
-modified: 2026-06-04
-last-reviewed: 2026-06-04
+modified: 2026-12-01
+last-reviewed: 2026-12-01
 tags:
   - service
   - observability
@@ -21,10 +21,10 @@ Unified observability collector for metrics and logs with three deployments:
 | **Indri Binary** | `~/.local/bin/alloy` |
 | **Indri Config** | `~/.config/grafana-alloy/config.alloy` |
 | **K8s Namespace** | `alloy` |
-| **K8s Image** | `registry.ops.eblu.me/blumeops/alloy:v1.19.2-45387b3-nix` (locally built; also alloy-tracing-ringtail) |
-| **ArgoCD App** | `alloy-ringtail` |
+| **K8s Image** | `registry.ops.eblu.me/blumeops/alloy:v1.22.0-0ce3718-nix` (locally built; also alloy-tracing-ringtail) |
+| **ArgoCD App** | `alloy-ringtail` (plus `alloy-tracing-ringtail`, same namespace, Beyla eBPF tracing) |
 | **Fly.io Config** | `fly/alloy.river` |
-| **Fly.io Image** | `grafana/alloy:v1.16.1` (binary copied into nginx container, sha-pinned) |
+| **Fly.io Image** | `grafana/alloy:v1.20.1` (binary copied into nginx container, sha-pinned) |
 
 ## Metrics Collected
 
@@ -36,7 +36,7 @@ Unified observability collector for metrics and logs with three deployments:
 
 ### From Kubernetes
 - All pod logs via `loki.source.kubernetes`
-- Service health probes: miniflux, kiwix, transmission, devpi, argocd
+- Service health probes (blackbox `http_2xx`) for the services listed in `argocd/manifests/alloy-ringtail/config.alloy`, e.g. argocd, grafana, prometheus, loki, miniflux, kiwix, transmission
 - The ringtail agent pushes to Prometheus and Loki by their cluster-local Service names, not the `*.tail8d86e.ts.net` ingress names: after a node reboot CoreDNS can capture the host resolvers before tailscaled installs MagicDNS, and `*.ts.net` is then NXDOMAIN from pods until CoreDNS restarts (2026-09-10).
 
 ### From Fly.io Proxy
@@ -44,17 +44,18 @@ Unified observability collector for metrics and logs with three deployments:
 - `flyio_nginx_http_request_duration_seconds` — latency histogram
 - `flyio_nginx_http_response_bytes_total` — response bandwidth
 - `flyio_nginx_cache_requests_total` — cache HIT/MISS/EXPIRED counts
-- Pushed to [[prometheus]] via remote_write through [[caddy]]
+- `flyio_nginx_upstream_response_time_seconds` — upstream response time
+- Pushed to [[prometheus]] via remote_write directly over the tailnet (`prometheus.tail8d86e.ts.net`), bypassing [[caddy]]: flyio-proxy ACLs do not admit `tag:homelab`, where Caddy on indri runs
 
 ## Logs Collected
 
-**Brew services:** forgejo, tailscale
+**Brew services:** tailscale
 
-**mcquack LaunchAgents:** alloy, borgmatic, zot, jellyfin
+**mcquack LaunchAgents:** alloy, borgmatic, zot, jellyfin, forgejo, forgejo-runner, and others (see `darwin/indri/config.alloy`)
 
-Logs pushed to [[loki]] at `https://loki.tail8d86e.ts.net/loki/api/v1/push`.
+Logs pushed to [[loki]] at `https://loki.ops.eblu.me/loki/api/v1/push`.
 
-**Fly.io proxy:** nginx JSON access logs pushed to [[loki]] at `https://loki.ops.eblu.me/loki/api/v1/push` (via [[caddy]]).
+**Fly.io proxy:** nginx JSON access logs pushed to [[loki]] at `https://loki.tail8d86e.ts.net/loki/api/v1/push`, directly over the tailnet, bypassing [[caddy]] for the same ACL reason as metrics.
 
 ## Why Built from Source
 
