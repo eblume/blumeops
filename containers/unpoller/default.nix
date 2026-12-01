@@ -3,17 +3,12 @@
 # nixpkgs' unpoller lags badly, so this builds from the forge mirror at the
 # pinned tag — the ntfy pattern.
 #
-# Self-pins nixos-26.05 (tempo/alloy precedent): v5.10.x's go.mod needs
-# Go 1.27.4, and the containers flake.lock nixpkgs only carries go_1_27
-# 1.27.1. Bumping containers/flake.lock would move every container.
+# Resolves <nixpkgs> from containers/flake.lock; its go_1_27 covers the
+# v5.10.x go.mod floor (Go 1.27.4). The assert below pins the toolchain.
 { }:
 
 let
-  nixpkgs = fetchTarball {
-    url = "https://github.com/NixOS/nixpkgs/archive/0dc498bfe49baeb18b0f9891e800b53bb2603193.tar.gz";
-    sha256 = "09m91kcd36jg2lvvrfy0qwk7frsjn84hfn497bax4rmcrfmj7zdk";
-  };
-  pkgs = import nixpkgs { system = "x86_64-linux"; };
+  pkgs = import <nixpkgs> { system = "x86_64-linux"; };
 
   version = "5.10.1";
 

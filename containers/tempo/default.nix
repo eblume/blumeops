@@ -4,17 +4,10 @@
 # ldflags. Tempo vendors its Go dependencies in-repo, so vendorHash is
 # null. Runtime layout matches the Dockerfile (UID 10001, /var/tempo).
 #
-# Self-pins nixos-26.05 (mealie precedent): v3.1.x's go.mod needs Go 1.27.3,
-# and the containers flake.lock nixpkgs only carries go_1_27 1.27.1.
-# Bumping containers/flake.lock would move every container, so tempo alone
-# pins here. The version assertion makes nix-build fail if a pin bump
-# changes the toolchain version unexpectedly.
+# Resolves <nixpkgs> from containers/flake.lock; its go_1_27 covers the
+# v3.1.x go.mod floor (Go 1.27.3). The assert below pins the toolchain.
 let
-  nixpkgs = fetchTarball {
-    url = "https://github.com/NixOS/nixpkgs/archive/f1e5c356f35d07e7b71a6b5e6c9338e0b029e0c0.tar.gz";
-    sha256 = "0wvh257vj4dgq11v7kl293sx6h4n9m3c7wz0bmxwq2c51sl4hwd9";
-  };
-  pkgs = import nixpkgs { system = "x86_64-linux"; };
+  pkgs = import <nixpkgs> { system = "x86_64-linux"; };
 
   version = "3.1.1";
 

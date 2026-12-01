@@ -6,15 +6,9 @@
 { }:
 
 let
-  # Self-pins nixos-26.05 for the whole build (tempo precedent): v1.22.0's
-  # go.mod needs Go 1.27.3, and the containers flake.lock nixpkgs only
-  # carries go_1_27 1.27.1. One pinned nixpkgs for every FOD, so the
-  # fod-eval-check classifies them against a single template set.
-  nixpkgs = fetchTarball {
-    url = "https://github.com/NixOS/nixpkgs/archive/f1e5c356f35d07e7b71a6b5e6c9338e0b029e0c0.tar.gz";
-    sha256 = "0wvh257vj4dgq11v7kl293sx6h4n9m3c7wz0bmxwq2c51sl4hwd9";
-  };
-  pkgs = import nixpkgs { system = "x86_64-linux"; };
+  # Resolves <nixpkgs> from containers/flake.lock; its go_1_27 covers the
+  # v1.22.0 go.mod floor (Go 1.27.3). The assert below pins the toolchain.
+  pkgs = import <nixpkgs> { system = "x86_64-linux"; };
 
   version = "1.22.0";
 
@@ -185,6 +179,8 @@ let
     };
   };
 in
+
+assert pkgs.go_1_27.version == "1.27.4";
 
 pkgs.dockerTools.buildLayeredImage {
   name = "blumeops/alloy";
