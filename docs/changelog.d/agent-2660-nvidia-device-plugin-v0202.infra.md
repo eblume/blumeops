@@ -1,0 +1,1 @@
+ringtail's NVIDIA device plugin moves from v0.20.0 to v0.20.2 (latest upstream); the v0.20.1 selector-label change is Helm-only and off by default, so the raw DaemonSet's `app: nvidia-device-plugin` selector is unchanged (eblume/blumeops#2660).
