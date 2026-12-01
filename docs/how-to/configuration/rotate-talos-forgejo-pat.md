@@ -146,7 +146,10 @@ path, below, passes `--ci`). What it does, numbered:
    publish the same date as a comment on eblume/blumeops#1656 — `talos PAT
    next rotation due YYYY-MM-DD`, posted with the new PAT. Sessions have no
    `op`, so this comment is how the cron age check reads the due date
-   (see [Reading the next-due date](#reading-the-next-due-date)).
+   (see [Reading the next-due date](#reading-the-next-due-date)). A failed
+   post is a loud warning, not a stop: the vault already holds the new token,
+   so the run continues to steps 7 and 8 and its summary says the record is
+   missing. Post the comment by hand before the next cron check.
 7. **Roll the talos pods**:
    `kubectl -n talos rollout restart deployment/talos`
    then `rollout status deployment/talos --timeout=300s` — kubectl's own config
@@ -195,28 +198,30 @@ the one-live-token invariant).
 ## Reading the next-due date
 
 A session cannot run `op`, so it reads the due date from the record in step 6:
-the newest comment by the `talos` bot on eblume/blumeops#1656 whose body
-starts with `talos PAT next rotation due `. The date is not a secret; the comment needs no
-credential beyond the bot's forge token.
+the newest comment on eblume/blumeops#1656 whose author is `talos` (the rotation)
+or `eblume` (the seed, posted by hand), and whose body starts with
+`talos PAT next rotation due `. The date is not a secret, and the repo is
+public, so the read needs no token: no `Authorization` header.
 
 ```bash
-# $FORGEJO_TOKEN is the session's forge token. Stops on an HTTP error or a
-# short page (fewer than the 50-comment limit: the last one).
+# Anonymous read of a public repo. Stops on an HTTP error or a short page
+# (fewer than the 50-comment limit: the last one).
 page=1
 while :; do
-  batch=$(curl -sf -H "Authorization: token $FORGEJO_TOKEN" \
+  batch=$(curl -sf \
     "https://forge.ops.eblu.me/api/v1/repos/eblume/blumeops/issues/1656/comments?limit=50&page=$page") || break
-  jq -r '.[] | select(.user.login == "talos" and (.body | startswith("talos PAT next rotation due "))) | .body' <<<"$batch"
+  jq -r '.[] | select((.user.login == "talos" or .user.login == "eblume") and (.body | startswith("talos PAT next rotation due "))) | .body' <<<"$batch"
   [ "$(jq length <<<"$batch")" -lt 50 ] && break
   page=$((page + 1))
 done | tail -1
 ```
 
 The last line printed is the live due date: comments come back oldest first,
-and only the rotation writes this record, so the newest match is the live one.
-If the record is missing (a rotation before this step existed, or a run that
-died before the post), read `op://agents/talos-forgejo-token/expires` on gilbert
-and post the comment by hand.
+so the newest match is the live one. The seed is the one human-posted record;
+a rotation's record always supersedes it. If nothing prints, the record is
+missing (a rotation whose post failed, or none has run since the seed): read
+`op://agents/talos-forgejo-token/expires` on gilbert and post the comment by
+hand as `talos PAT next rotation due YYYY-MM-DD`.
 
 ## Known limitation
 

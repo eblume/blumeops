@@ -163,21 +163,38 @@ def due_record_body(expires: str) -> str:
     return f"{DUE_RECORD_PREFIX}{expires}"
 
 
-def post_due_record(pat: str, expires: str) -> None:
+def post_due_record(pat: str, expires: str) -> bool:
     """Publish the next-due date as a comment on DUE_RECORD_ISSUE.
 
     Posted with the freshly proven PAT (the bot's own, write:issue): no
-    extra credential, and it fails before any revoke like any other step
-    of the guarded block.
+    extra credential. The vault already holds the new token when this runs,
+    so a failure is a loud warning, not a rollback: the rotation still rolls
+    the pods and revokes the predecessors. The record is then seeded by hand.
     """
-    r = httpx.post(
-        f"{FORGE_API}/repos/{DUE_RECORD_REPO}/issues/{DUE_RECORD_ISSUE}/comments",
-        headers={"Authorization": f"token {pat}"},
-        json={"body": due_record_body(expires)},
-        timeout=30.0,
-    )
+    try:
+        r = httpx.post(
+            f"{FORGE_API}/repos/{DUE_RECORD_REPO}/issues/{DUE_RECORD_ISSUE}/comments",
+            headers={"Authorization": f"token {pat}"},
+            json={"body": due_record_body(expires)},
+            timeout=30.0,
+        )
+    except httpx.HTTPError as e:
+        say(f"WARNING: due-date record not posted: {type(e).__name__}: {e}")
+        return False
     if r.status_code != 201:
-        die(f"due-date record comment failed: HTTP {r.status_code} {r.text[:200]}")
+        say(f"WARNING: due-date record not posted: HTTP {r.status_code} {r.text[:200]}")
+        return False
+    return True
+
+
+def record_note(posted: bool, expires: str) -> str:
+    if posted:
+        return ""
+    return (
+        f"; WARNING: the next-due record was NOT posted on "
+        f"{DUE_RECORD_REPO}#{DUE_RECORD_ISSUE} — post "
+        f"'{due_record_body(expires)}' there by hand"
+    )
 
 
 def basic_auth(password: str) -> tuple[str, str]:
@@ -479,8 +496,7 @@ def main(
 
         op_set_fields(VAULT, TOKEN_ITEM, {"api-token": new_pat, "expires": expires})
         say(f"new token written to {TOKEN_REF}; next rotation due {expires}")
-        post_due_record(new_pat, expires)
-        say(f"next-due record posted on {DUE_RECORD_REPO}#{DUE_RECORD_ISSUE}")
+        posted = post_due_record(new_pat, expires)
     except (typer.Exit, Exception):
         # Every failure in the guarded block (API error, missed biometric
         # prompt -> subprocess.TimeoutExpired, JSON decode) gets this
@@ -500,6 +516,7 @@ def main(
             )
         raise
 
+    note = record_note(posted, expires)
     # 9. roll the talos pods so the deployment picks up the new token;
     # --skip-roll defers the revoke instead: the live pods still need the
     # old token until they are rolled, and the next run cleans up.
@@ -509,6 +526,7 @@ def main(
             "been rolled and nothing was revoked. The predecessors stay live "
             "(delayed revoke — the next run cleans them up). Roll the pods "
             "yourself: 'kubectl -n talos rollout restart deployment/talos'."
+            + note
         )
         return
     roll_talos(ci)
@@ -537,7 +555,7 @@ def main(
     if old_check.status_code != 401:
         die(f"old token still authenticates after rotation (HTTP {old_check.status_code})")
     say("old token now 401s")
-    say(f"rotation complete: exactly one live forge-bot-pat-* token (id={new_id}), next due {expires}")
+    say(f"rotation complete: exactly one live forge-bot-pat-* token (id={new_id}), next due {expires}{note}")
 
 
 if __name__ == "__main__":
