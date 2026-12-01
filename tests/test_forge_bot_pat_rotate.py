@@ -104,3 +104,13 @@ def test_revocation_targets_no_regression_without_external():
     ]
     targets = {t["id"] for t in fbr.revocation_targets(existing, 2)}
     assert targets == {1, 3}
+
+
+# --- the next-due record (read by the cron age check, no `op`) ------------
+
+
+def test_due_record_body_is_the_format_the_cron_matches():
+    # The cron age check matches this prefix on the umbrella issue; a drift
+    # in either side silently breaks the check, so pin the literal text.
+    assert fbr.due_record_body("2027-01-20") == "talos PAT next rotation due 2027-01-20"
+    assert fbr.DUE_RECORD_ISSUE == 1656

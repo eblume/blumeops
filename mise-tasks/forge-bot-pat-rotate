@@ -71,6 +71,14 @@ TOKEN_REF = f"op://{VAULT}/{TOKEN_ITEM}/api-token"
 PASSWORD_REF = "op://blumeops-ci/talos-forgejo-bot/password"
 KUBECONFIG_REF = "op://blumeops-ci/k3s-run-script/kubeconfig"
 
+# The next-due date, published where a session can read it without `op`: a
+# comment on the umbrella issue. The date is not a secret, and a comment
+# needs no new secret holder. Sessions read it via the forge API; the
+# cron age check matches DUE_RECORD_PREFIX on the newest comment.
+DUE_RECORD_REPO = "eblume/blumeops"
+DUE_RECORD_ISSUE = 1656
+DUE_RECORD_PREFIX = "talos PAT next rotation due "
+
 # Repo the bot pushes branches to; a read through the PAT reports its push permission.
 VERIFY_REPO = "eblume/research"
 OP_TIMEOUT = 120  # biometric prompt
@@ -149,6 +157,27 @@ def op_set_fields(vault: str, item: str, fields: dict[str, str]) -> None:
 
 
 # --- Forgejo -----------------------------------------------------------------
+
+
+def due_record_body(expires: str) -> str:
+    return f"{DUE_RECORD_PREFIX}{expires}"
+
+
+def post_due_record(pat: str, expires: str) -> None:
+    """Publish the next-due date as a comment on DUE_RECORD_ISSUE.
+
+    Posted with the freshly proven PAT (the bot's own, write:issue): no
+    extra credential, and it fails before any revoke like any other step
+    of the guarded block.
+    """
+    r = httpx.post(
+        f"{FORGE_API}/repos/{DUE_RECORD_REPO}/issues/{DUE_RECORD_ISSUE}/comments",
+        headers={"Authorization": f"token {pat}"},
+        json={"body": due_record_body(expires)},
+        timeout=30.0,
+    )
+    if r.status_code != 201:
+        die(f"due-date record comment failed: HTTP {r.status_code} {r.text[:200]}")
 
 
 def basic_auth(password: str) -> tuple[str, str]:
@@ -450,6 +479,8 @@ def main(
 
         op_set_fields(VAULT, TOKEN_ITEM, {"api-token": new_pat, "expires": expires})
         say(f"new token written to {TOKEN_REF}; next rotation due {expires}")
+        post_due_record(new_pat, expires)
+        say(f"next-due record posted on {DUE_RECORD_REPO}#{DUE_RECORD_ISSUE}")
     except (typer.Exit, Exception):
         # Every failure in the guarded block (API error, missed biometric
         # prompt -> subprocess.TimeoutExpired, JSON decode) gets this

@@ -1,6 +1,6 @@
 ---
 title: Rotate the talos Forgejo bot PAT
-modified: 2026-10-17
+modified: 2026-12-01
 last-reviewed: 2026-10-15
 tags:
   - how-to
@@ -142,7 +142,11 @@ path, below, passes `--ci`). What it does, numbered:
    never left behind. The cleanup catches every exception (a missed
    biometric prompt included) and re-raises the original error.
 6. **Write the vault**: `op://agents/talos-forgejo-token/api-token` + set the
-   item's `expires` field to the next-due date (`--days`, default 90).
+   item's `expires` field to the next-due date (`--days`, default 90). Then
+   publish the same date as a comment on eblume/blumeops#1656 — `talos PAT
+   next rotation due YYYY-MM-DD`, posted with the new PAT. Sessions have no
+   `op`, so this comment is how the cron age check reads the due date
+   (see [Reading the next-due date](#reading-the-next-due-date)).
 7. **Roll the talos pods**:
    `kubectl -n talos rollout restart deployment/talos`
    then `rollout status deployment/talos --timeout=300s` — kubectl's own config
@@ -187,6 +191,30 @@ sessions run the old one — both work. Until the next run, the bot holds
 two or more live tokens (one per skipped run; harmless: both scopes are
 the bot's own, and the run's post-check after a full rotation still asserts
 the one-live-token invariant).
+
+## Reading the next-due date
+
+A session cannot run `op`, so it reads the due date from the record in step 6:
+the newest comment on eblume/blumeops#1656 whose body starts with
+`talos PAT next rotation due `. The date is not a secret; the comment needs no
+credential beyond the bot's forge token.
+
+```bash
+page=1
+while :; do
+  batch=$(curl -s -H "Authorization: token $FORGEJO_TOKEN" \
+    "https://forge.ops.eblu.me/api/v1/repos/eblume/blumeops/issues/1656/comments?limit=50&page=$page")
+  [ "$(jq length <<<"$batch")" -eq 0 ] && break
+  jq -r '.[] | select(.body | startswith("talos PAT next rotation due ")) | .body' <<<"$batch"
+  page=$((page + 1))
+done | tail -1
+```
+
+The last line printed is the live due date: comments come back oldest first,
+and only the rotation writes this record, so the newest match is the live one.
+If the record is missing (a rotation before this step existed, or a run that
+died before the post), read `op://agents/talos-forgejo-token/expires` on gilbert
+and post the comment by hand.
 
 ## Known limitation
 
