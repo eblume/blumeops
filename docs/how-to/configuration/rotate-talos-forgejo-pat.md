@@ -195,17 +195,19 @@ the one-live-token invariant).
 ## Reading the next-due date
 
 A session cannot run `op`, so it reads the due date from the record in step 6:
-the newest comment on eblume/blumeops#1656 whose body starts with
-`talos PAT next rotation due `. The date is not a secret; the comment needs no
+the newest comment by the `talos` bot on eblume/blumeops#1656 whose body
+starts with `talos PAT next rotation due `. The date is not a secret; the comment needs no
 credential beyond the bot's forge token.
 
 ```bash
+# $FORGEJO_TOKEN is the session's forge token. Stops on an HTTP error or a
+# short page (fewer than the 50-comment limit: the last one).
 page=1
 while :; do
-  batch=$(curl -s -H "Authorization: token $FORGEJO_TOKEN" \
-    "https://forge.ops.eblu.me/api/v1/repos/eblume/blumeops/issues/1656/comments?limit=50&page=$page")
-  [ "$(jq length <<<"$batch")" -eq 0 ] && break
-  jq -r '.[] | select(.body | startswith("talos PAT next rotation due ")) | .body' <<<"$batch"
+  batch=$(curl -sf -H "Authorization: token $FORGEJO_TOKEN" \
+    "https://forge.ops.eblu.me/api/v1/repos/eblume/blumeops/issues/1656/comments?limit=50&page=$page") || break
+  jq -r '.[] | select(.user.login == "talos" and (.body | startswith("talos PAT next rotation due "))) | .body' <<<"$batch"
+  [ "$(jq length <<<"$batch")" -lt 50 ] && break
   page=$((page + 1))
 done | tail -1
 ```
