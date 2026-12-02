@@ -38,7 +38,7 @@ Mirrors `ntfy/topics.json` by convention — the declared-state file that is the
 | `ops-approvals` | Warrant requests, auto-apply refusal/failure alerts, the weekly auto-apply digest, host apply verdicts (ringtail / indri rebuild watchers), forge push-mirror guard alerts | a handful per day; bursts on rebuild failures | 3 (host watchers + mirror guard 4) | yes | `.forgejo/workflows/auto-apply-digest.yaml`, `.forgejo/workflows/provision-indri.yaml`, `.forgejo/workflows/ringtail-rebuild.yaml`, `mise-tasks/request-run`, the two host apply watchers, `darwin/indri/mcquack-forgejo-mirror-guard.sh` |
 | `infra-alerts` | Grafana Unified Alerting pipeline: service health, pod readiness, PostgreSQL, textfile freshness, Frigate cameras, ArgoCD sync status | a few per day; group_wait 1m, group_interval 12h, repeat_interval 24h | 3 | yes | `argocd/manifests/grafana-ringtail/alerting.yaml` |
 | `frigate-alerts` | Frigate camera detection events (person, car) in the driveway zones, with action buttons into the review UI | a few per day in driveway zones only | 3 | no | `argocd/manifests/frigate/frigate-notify-config.yml` |
-| `ceramics` | Skagit CCE ceramics watch — **retired 2026-09-01**, kept declared so a silent re-addition fails the lint | none — producer retired | 3 | (was yes) | none |
+| `ceramics` | Skagit CCE ceramics watch: a new ceramics class appeared in the catalog (tap opens the course page). Revived 2026-12-01 | zero most weeks; on a new class, one push then a reminder every 15 min until the heph task is done or dropped, at most 24 h | 5 | yes | `nixos/ringtail/skagit-cce-watch.{nix,py}` |
 
 ### Adding a producer to a topic
 
@@ -51,7 +51,7 @@ The one list a new phone or device setup needs. Add each topic in the ntfy app (
 - [ ] `ops-approvals` — warrant requests, auto-apply alerts, host apply verdicts. **Actionable**: sound + banner always on; this is the topic that carries the approval gate.
 - [ ] `infra-alerts` — Grafana alerting pipeline with runbook links. Actionable, but repeats are the norm (24h repeat interval).
 - [ ] `frigate-alerts` — driveway camera detections. FYI; consider a distinct sound or lower volume.
-- [ ] ~~`ceramics`~~ — retired 2026-09-01. **Remove any existing subscription** (client-side only; nothing server-side remains).
+- [ ] `ceramics` — a new Skagit CCE ceramics class. **Actionable**, rare; give it a distinct, loud sound (per-topic in the ntfy app). Allison's phone subscribes too.
 
 ## Producers
 

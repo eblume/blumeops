@@ -103,6 +103,7 @@ in
     ./heph-eblume.nix
     ./myeve-heph-sync.nix
     ./seed-secrets-check.nix
+    ./skagit-cce-watch.nix
     ./invariants.nix
     (import ./nix-builder-users.nix { builders = ringtailBuilders; })
   ];

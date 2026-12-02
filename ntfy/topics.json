@@ -72,16 +72,18 @@
     },
     {
       "name": "ceramics",
-      "purpose": "Skagit CCE ceramics watch. Retired 2026-09-01 (the watch was decommissioned; the topic is client-side only, nothing server-side).",
-      "producers": [],
+      "purpose": "Skagit CCE ceramics watch: a new ceramics class appeared in the catalog (tap opens the course page). Revived 2026-12-01 for the next quarter's class.",
+      "producers": [
+        "nixos/ringtail/skagit-cce-watch.nix",
+        "nixos/ringtail/skagit-cce-watch.py"
+      ],
       "budget": {
-        "volume": "none \u2014 producer retired",
-        "priority": 3,
+        "volume": "zero most weeks; on a new class, one push then a reminder every 15 min until the heph task is done or dropped, at most 24 h",
+        "priority": 5,
         "actionable": true,
-        "rationale": "Retained so a silent re-addition fails the lint instead of appearing."
+        "rationale": "A seat is time-sensitive (the fall 2026 section ended over capacity), and the first alert in 2026-09 sat unnoticed for ~45 min on a single push; reminders stop when the task is closed."
       },
-      "status": "retired",
-      "subscribe": false
+      "subscribe": true
     }
   ]
 }
