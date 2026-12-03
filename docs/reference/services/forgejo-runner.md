@@ -28,7 +28,7 @@ minikube pod with a Docker-in-Docker sidecar — replaced in phase 0 of
 | **Capacity** | 2 concurrent jobs |
 | **Timeout** | 3h |
 | **Forgejo Instance** | https://forge.ops.eblu.me |
-| **Binary** | nixpkgs package (13.1.0, the [[indri]] flake's nixpkgs pin) |
+| **Binary** | nixpkgs package (13.3.0, the [[indri]] flake's forge-mirror override of its nixpkgs pin) |
 | **Config** | `~/forgejo-runner/config.yaml` (indri) |
 | **Logs** | `~/Library/Logs/mcquack.forgejo-runner.{out,err}.log` → Loki via [[alloy]] |
 | **Cache maintenance** | Nightly sweep at 5:30 AM; monthly prune day 1 at 3:30 AM |

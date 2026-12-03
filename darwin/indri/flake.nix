@@ -31,10 +31,32 @@
       };
 
       # The forgejo-runner the generation's unit runs, exposed so indri's
-      # workflows-validate CI builds the exact same binary (same pinned
-      # nixpkgs rev) instead of a checkout on disk.
+      # workflows-validate CI builds the exact same binary. The locked
+      # nixos-26.05 package is 13.2.1; overridden to the latest upstream
+      # release (13.3.0) from the forge mirror, the source and vendor hashes as
+      # nixpkgs master builds it. Drop the override once the locked nixpkgs
+      # carries 13.3.0+.
       packages."aarch64-darwin".forgejo-runner =
-        nixpkgs.legacyPackages."aarch64-darwin".forgejo-runner;
+        let
+          pkgs = nixpkgs.legacyPackages."aarch64-darwin";
+        in
+        pkgs.forgejo-runner.overrideAttrs (old: rec {
+          version = "13.3.0";
+          # fetchzip on the mirror archive, not fetchFromGitea: forge-sources-only
+          # grades fetchFromGitea outright; the mirror path is an allowed owner.
+          src = pkgs.fetchzip {
+            url = "https://forge.ops.eblu.me/mirrors/forgejo-runner/archive/v${version}.tar.gz";
+            hash = "sha256-9mJwHx8YIAvEeOfJ+9JMxqXvp6uVDkd0vGXWzwSk64U=";
+          };
+          vendorHash = "sha256-MEeF8pLcJ3RS5qYkTFb2REzNhKEsTMmZ9Bv9D4wNM/Y=";
+          # The locked package stamps ver.version from src.rev, which fetchzip
+          # does not provide; stamp the tag directly.
+          ldflags = [
+            "-s"
+            "-w"
+            "-X code.forgejo.org/forgejo/runner/v13/internal/pkg/ver.version=v${version}"
+          ];
+        });
 
       # Caddy the mcquack.eblume.caddy unit runs, and the one configuration.nix
       # takes via specialArgs, so the deployed binary and the CI build are one
