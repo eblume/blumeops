@@ -26,6 +26,7 @@
           hephPkg = hephaestus.packages."aarch64-darwin".cli;
           hephSrc = hephaestus;
           caddyPkg = self.packages."aarch64-darwin".caddy;
+          forgejoRunnerPkg = self.packages."aarch64-darwin".forgejo-runner;
         };
         modules = [ ./configuration.nix ];
       };
@@ -40,17 +41,12 @@
         pkgs.forgejo-runner.overrideAttrs (old: rec {
           version = "13.3.0";
           # fetchzip, not fetchFromGitea: forge-sources-only grades the latter as a violation.
+          # nixpkgs' ldflags stamp reads src.rev, which fetchzip lacks; the tag name is it.
           src = pkgs.fetchzip {
             url = "https://forge.ops.eblu.me/mirrors/forgejo-runner/archive/v${version}.tar.gz";
             hash = "sha256-9mJwHx8YIAvEeOfJ+9JMxqXvp6uVDkd0vGXWzwSk64U=";
-          };
+          } // { rev = "v${version}"; };
           vendorHash = "sha256-MEeF8pLcJ3RS5qYkTFb2REzNhKEsTMmZ9Bv9D4wNM/Y=";
-          # fetchzip has no src.rev, so the version stamp names the tag directly.
-          ldflags = [
-            "-s"
-            "-w"
-            "-X code.forgejo.org/forgejo/runner/v13/internal/pkg/ver.version=v${version}"
-          ];
         });
 
       # Caddy the mcquack.eblume.caddy unit runs, and the one configuration.nix

@@ -1,4 +1,4 @@
-{ lib, config, ... }:
+{ lib, config, forgejoRunnerPkg, ... }:
 
 # Flake invariants: incident lessons encoded as evaluation-time guards, so a
 # reintroduced config shape fails the flake-check build before it can reach the
@@ -73,6 +73,12 @@ in
     # Secrets lockstep with secrets.json, same shape as ringtail's guard (see
     # the `referenced` binding above).
     ++ [
+      # The runner unit must run the overridden package (flake.nix), not the locked
+      # nixpkgs one: CI builds the flake's package, and the unit is what indri runs.
+      {
+        assertion = lib.elem "${forgejoRunnerPkg}/bin/forgejo-runner" (userAgents."mcquack.eblume.forgejo-runner".serviceConfig.ProgramArguments or []);
+        message = "indri: mcquack.eblume.forgejo-runner does not run packages.<system>.forgejo-runner from darwin/indri/flake.nix — CI would build a forgejo-runner version the host never runs. To lift: point the unit at forgejoRunnerPkg, or remove this guard in the same PR if the unit deliberately runs another binary.";
+      }
       {
         assertion = lib.all (p: lib.elem p declared) referenced;
         message = let
