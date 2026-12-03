@@ -243,9 +243,15 @@ blue is still `outstanding`, so the reconciler leaves it alone. Marking it `done
 while ESI still reports the obligation just invites the next tick to file it
 again.
 
-The Skagit CCE ceramics watch (a user timer that filed a red heph task when a new
-ceramics class appeared in the catalog) was retired 2026-09-01 after it caught its
-first class. See [[skagit-cce-ceramics-watch]] for the record and the AAR.
+### Skagit CCE Watch
+
+A **user** timer (`skagit-cce-watch`, every 5 minutes) that watches the Skagit
+CCE course catalog for a new ceramics class and files a **red** heph task under
+the Ceramics project plus an ntfy push on `ceramics`, repeated every 15 minutes
+until the task is done or dropped (at most 24 h). Status and logs:
+`systemctl --user status skagit-cce-watch.timer`, `journalctl --user -u
+skagit-cce-watch`; state in `~/.local/state/skagit-cce-watch/state.json`. Design,
+history and AAR: [[skagit-cce-ceramics-watch]].
 
 ## Pinned Service Versions
 

@@ -1,6 +1,6 @@
 ---
 title: Skagit CCE ceramics watch
-modified: 2026-09-01
+modified: 2026-12-01
 last-reviewed: 2026-09-01
 tags:
   - explanation
@@ -10,14 +10,39 @@ tags:
 
 # Skagit CCE ceramics watch
 
-A short-lived NixOS **user** timer on ringtail that watched the Skagit
-Community & Continuing Education course catalog for a new ceramics class.
-Introduced 2026-08-11, retired 2026-09-01 after it succeeded: on
-2026-09-01 it caught a new ceramics class (Item Number 38826) the day the
-college listed it, filed the red heph task, pushed the ntfy alert, and Erich
-acted on it. Decommissioned per
-[eblume/blumeops#779](https://forge.eblu.me/eblume/blumeops/issues/779). This
-doc is the persistent record of what it was and the AAR.
+A NixOS **user** timer on ringtail that watches the Skagit Community &
+Continuing Education course catalog for a new ceramics class. First run
+2026-08-11 to 2026-09-01: it caught a new ceramics class (Item Number 38826)
+the day the college listed it, filed the red heph task, pushed the ntfy alert,
+and Erich acted on it; it was then decommissioned per
+[eblume/blumeops#779](https://forge.eblu.me/eblume/blumeops/issues/779).
+**Revived 2026-12-01** to catch the next quarter's class. This doc is the
+record of both runs and the AAR.
+
+## Second run (2026-12)
+
+Revived after the fall 2026 section (38826, 9/23 – 12/2) ended, to catch the
+winter or spring 2027 section, whichever the college lists first. On revival
+the catalog's only ceramics listing was 38826. Changes from the first run:
+
+- **Reminders until acknowledged** (the AAR's open item): after the first push,
+  the watch re-pushes every 15 minutes (`SKAGIT_CCE_NAG_MINUTES`) until the red
+  heph task is done or dropped, for at most 24 h (`SKAGIT_CCE_NAG_HOURS`).
+  Reminders run before the catalog fetch, so a catalog outage does not silence
+  them; a heph lookup failure keeps them going (the 24 h cap bounds that).
+- **No silent first-run baseline for unknown ceramics classes**: the state
+  file was deleted at decommission, so the revived watch starts with a
+  baseline. `SKAGIT_CCE_ALREADY_SEEN` lists the ceramics items known when the
+  change was written (38826); any other ceramics class present on the first run
+  alerts instead of disappearing into the baseline.
+- **heph from the nix store**: the first run's unit put `~/.cargo/bin` on PATH
+  and gated on `~/.cargo/bin/heph` existing; those bins are now deleted at boot
+  (`heph-cargo-bin-cleanup.nix`), so the module uses `hephPkg` instead.
+- **Topic from the declaration**: the ntfy topic name comes from
+  `ntfy/topics.json` via `ntfy/topics.nix`, like the apply watchers.
+- **Deploy by merge**: ringtail is auto-apply now ([[auto-apply]]), so merging
+  the PR is the deploy; retiring it again is the same — a PR that removes the
+  module.
 
 ## What it was
 
@@ -65,11 +90,10 @@ title-match → file a red heph task (+ best-effort ntfy push). The building
 blocks: a systemd **user** timer/oneshot (user scope so `heph` can reach
 eblume's spoke over `XDG_RUNTIME_DIR`), stdlib-only Python, a baseline state
 file, silent first run, fail-loud-on-empty-parse, and a loose regex net for
-the title match. The watch code itself is in git history
-(`nixos/ringtail/skagit-cce-watch.{nix,py}`, PR #593) and is a usable starting
-point.
+the title match. The watch code itself
+(`nixos/ringtail/skagit-cce-watch.{nix,py}`) is a usable starting point.
 
-## Decommission
+## Decommission (first run, 2026-09-01)
 
 No ArgoCD involvement: this was a NixOS *user* unit, and ArgoCD only manages
 ringtail's k8s workloads — the host's NixOS is provisioned out-of-band by the
