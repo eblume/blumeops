@@ -31,26 +31,21 @@
       };
 
       # The forgejo-runner the generation's unit runs, exposed so indri's
-      # workflows-validate CI builds the exact same binary. The locked
-      # nixos-26.05 package is 13.2.1; overridden to the latest upstream
-      # release (13.3.0) from the forge mirror, the source and vendor hashes as
-      # nixpkgs master builds it. Drop the override once the locked nixpkgs
-      # carries 13.3.0+.
+      # workflows-validate CI builds the exact same binary. Overrides the locked
+      # nixos-26.05 package to a newer upstream release until the pin carries it.
       packages."aarch64-darwin".forgejo-runner =
         let
           pkgs = nixpkgs.legacyPackages."aarch64-darwin";
         in
         pkgs.forgejo-runner.overrideAttrs (old: rec {
           version = "13.3.0";
-          # fetchzip on the mirror archive, not fetchFromGitea: forge-sources-only
-          # grades fetchFromGitea outright; the mirror path is an allowed owner.
+          # fetchzip, not fetchFromGitea: forge-sources-only grades the latter as a violation.
           src = pkgs.fetchzip {
             url = "https://forge.ops.eblu.me/mirrors/forgejo-runner/archive/v${version}.tar.gz";
             hash = "sha256-9mJwHx8YIAvEeOfJ+9JMxqXvp6uVDkd0vGXWzwSk64U=";
           };
           vendorHash = "sha256-MEeF8pLcJ3RS5qYkTFb2REzNhKEsTMmZ9Bv9D4wNM/Y=";
-          # The locked package stamps ver.version from src.rev, which fetchzip
-          # does not provide; stamp the tag directly.
+          # fetchzip has no src.rev, so the version stamp names the tag directly.
           ldflags = [
             "-s"
             "-w"
