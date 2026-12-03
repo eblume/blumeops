@@ -1,7 +1,7 @@
 ---
 title: Plan a Meal
 modified: 2026-06-09
-last-reviewed: 2026-06-09
+last-reviewed: 2026-12-02
 tags:
   - how-to
   - mealie
