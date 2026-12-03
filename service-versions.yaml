@@ -416,8 +416,8 @@ services:
 
   - name: forgejo-runner
     type: ansible
-    last-reviewed: 2026-09-19
-    current-version: "13.1.0"
+    last-reviewed: 2026-12-02
+    current-version: "13.3.0"
     upstream-source: https://code.forgejo.org/forgejo/runner/releases
     notes: >-
       Runner daemon version (code.forgejo.org/forgejo/runner) from nixpkgs,

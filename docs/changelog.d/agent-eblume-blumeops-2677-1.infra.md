@@ -1,0 +1,1 @@
+indri's forgejo-runner moves to v13.3.0 (from 13.2.1, via a forge-mirror override of the locked nixpkgs package), and the indri toolchain pins realign to the fleet defaults: prek 0.5.10, argocd 3.5.6.

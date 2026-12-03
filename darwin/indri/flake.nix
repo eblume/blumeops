@@ -26,15 +26,28 @@
           hephPkg = hephaestus.packages."aarch64-darwin".cli;
           hephSrc = hephaestus;
           caddyPkg = self.packages."aarch64-darwin".caddy;
+          forgejoRunnerPkg = self.packages."aarch64-darwin".forgejo-runner;
         };
         modules = [ ./configuration.nix ];
       };
 
       # The forgejo-runner the generation's unit runs, exposed so indri's
-      # workflows-validate CI builds the exact same binary (same pinned
-      # nixpkgs rev) instead of a checkout on disk.
+      # workflows-validate CI builds the exact same binary. Overrides the locked
+      # nixos-26.05 package to a newer upstream release until the pin carries it.
       packages."aarch64-darwin".forgejo-runner =
-        nixpkgs.legacyPackages."aarch64-darwin".forgejo-runner;
+        let
+          pkgs = nixpkgs.legacyPackages."aarch64-darwin";
+        in
+        pkgs.forgejo-runner.overrideAttrs (old: rec {
+          version = "13.3.0";
+          # fetchzip, not fetchFromGitea: forge-sources-only grades the latter as a violation.
+          # nixpkgs' ldflags stamp reads src.rev, which fetchzip lacks; the tag name is it.
+          src = pkgs.fetchzip {
+            url = "https://forge.ops.eblu.me/mirrors/forgejo-runner/archive/v${version}.tar.gz";
+            hash = "sha256-9mJwHx8YIAvEeOfJ+9JMxqXvp6uVDkd0vGXWzwSk64U=";
+          } // { rev = "v${version}"; };
+          vendorHash = "sha256-MEeF8pLcJ3RS5qYkTFb2REzNhKEsTMmZ9Bv9D4wNM/Y=";
+        });
 
       # Caddy the mcquack.eblume.caddy unit runs, and the one configuration.nix
       # takes via specialArgs, so the deployed binary and the CI build are one

@@ -1,4 +1,4 @@
-{ config, lib, pkgs, hephPkg, hephSrc, caddyPkg, ... }:
+{ config, lib, pkgs, hephPkg, hephSrc, caddyPkg, forgejoRunnerPkg, ... }:
 let
   mcquackLogrotate = pkgs.writeScript "mcquack-logrotate" (builtins.readFile ./mcquack-logrotate.sh);
   # The watcher ships with the pinned hephaestus input, so script and heph binary always match.
@@ -236,7 +236,7 @@ let
     while [ ! -e "$config" ] || [ ! -e "$sock" ]; do
       sleep 30
     done
-    exec "${pkgs.forgejo-runner}/bin/forgejo-runner" daemon --config "$config"
+    exec "${forgejoRunnerPkg}/bin/forgejo-runner" daemon --config "$config"
   '';
   # System argv0s are store paths, but system daemons load before /nix mounts,
   # and a first launch that fails EX_CONFIG is never retried by launchd
@@ -678,9 +678,9 @@ in
     # runner's jobs resolve via shims; single source of truth on indri.
     go = "1.26.7"
     dagger = "0.21.9"
-    prek = "0.4.14"
+    prek = "0.5.10"
     flyctl = "0.4.118"
-    argocd = "3.3.12"
+    argocd = "3.5.6"
     actionlint = "1.7.12"
     stylua = "2.4.1"
     shellcheck = "0.11.0"
@@ -702,9 +702,9 @@ in
     rust = "stable"
     go = "1.26.7"
     dagger = "0.21.9"
-    prek = "0.4.14"
+    prek = "0.5.10"
     flyctl = "0.4.118"
-    argocd = "3.3.12"
+    argocd = "3.5.6"
     actionlint = "1.7.12"
     stylua = "2.4.1"
     shellcheck = "0.11.0"
@@ -1932,7 +1932,7 @@ AUTHORIZED_KEYS
   launchd.user.agents."mcquack.eblume.forgejo-runner".serviceConfig = {
     Label = "mcquack.eblume.forgejo-runner";
     ProgramArguments = [ "${nixWait}" ] ++ [
-      "${pkgs.forgejo-runner}/bin/forgejo-runner"
+      "${forgejoRunnerPkg}/bin/forgejo-runner"
       "daemon"
       "--config"
       "/Users/erichblume/forgejo-runner/config.yaml"
