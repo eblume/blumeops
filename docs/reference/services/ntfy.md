@@ -51,7 +51,7 @@ The one list a new phone or device setup needs. Add each topic in the ntfy app (
 - [ ] `ops-approvals` — warrant requests, auto-apply alerts, host apply verdicts. **Actionable**: sound + banner always on; this is the topic that carries the approval gate.
 - [ ] `infra-alerts` — Grafana alerting pipeline with runbook links. Actionable, but repeats are the norm (24h repeat interval).
 - [ ] `frigate-alerts` — driveway camera detections. FYI; consider a distinct sound or lower volume.
-- [ ] `ceramics` — a new Skagit CCE ceramics class. **Actionable**, rare; give it a distinct, loud sound (per-topic in the ntfy app). Allison's phone subscribes too.
+- [ ] `ceramics` — a new Skagit CCE ceramics class. **Actionable**, rare; give it a distinct, loud sound (per-topic in the ntfy app).
 
 ## Producers
 
