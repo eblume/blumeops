@@ -1,7 +1,7 @@
 ---
 title: Tailscale Operator
-modified: 2026-06-09
-last-reviewed: 2026-06-09
+modified: 2026-12-04
+last-reviewed: 2026-12-04
 tags:
   - kubernetes
   - tailscale
@@ -16,7 +16,7 @@ The Tailscale operator enables Kubernetes services to be exposed directly on the
 | Property | Value |
 |----------|-------|
 | **Namespace** | `tailscale` |
-| **Upstream** | `mirrors/tailscale` on forge (static manifest, pinned `v1.94.2`) |
+| **Upstream** | `mirrors/tailscale` on forge (static manifest, pinned `v1.102.5`) |
 | **ArgoCD Apps** | `tailscale-operator-ringtail` (ringtail/k3s) |
 
 The app layers on the `tailscale-operator-base` kustomize directory
@@ -34,13 +34,11 @@ mirror (`mirrors/tailscale`), not Docker Hub:
 |-------|-------|---------|
 | `blumeops/tailscale-operator` | `containers/tailscale-operator/` (`default.nix` `-nix` tag, amd64) | operator Deployment, via the overlay's `images:` override |
 | `blumeops/tailscale` | `containers/tailscale/` (same build) | `ProxyClass` proxy pods, via a strategic-merge patch in the overlay |
+| `blumeops/tailscale-k8s-nameserver` | `containers/tailscale-k8s-nameserver/` (same build) | `DNSConfig` `ts-dns` nameserver, via a strategic-merge patch in the overlay |
 
-The ProxyClass image must be set with a **patch**, not kustomize's `images:`
+The ProxyClass and DNSConfig images must be set with a **patch**, not kustomize's `images:`
 directive — that directive only rewrites standard container fields, not
 custom-resource fields like `ProxyClass.spec.statefulSet.pod.tailscaleContainer.image`.
-
-The `dnsconfig` nameserver image (`tailscale/k8s-nameserver:stable`) is still
-upstream — a known follow-up.
 
 ## Rollout Safety (device identity)
 
