@@ -183,6 +183,10 @@ reshape**, then the next kickoff.
 - Deploys are verified (`argocd app get`, health checks), and the first runs of
   any new scheduled job are green.
 - Any extra completion-gate checks listed at kickoff have been run.
+- **No alert fires without an owner.** Run `mise run agent-health`. Each
+  firing alert is fixed, or named in an open Issue whose Done-when clears it,
+  or it becomes a reflection item at the checkpoint. An alert left firing hides
+  the next incident behind it.
 
 ### Checkpoint ceremony (introspection)
 
