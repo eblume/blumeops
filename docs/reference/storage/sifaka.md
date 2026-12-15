@@ -1,6 +1,6 @@
 ---
 title: Sifaka
-modified: 2026-10-30
+modified: 2026-12-14
 last-reviewed: 2026-10-27
 tags:
   - storage
@@ -54,6 +54,30 @@ Layout is `/volume1/models/<org>/<repo>`, mirroring the Hugging Face repo id. Th
 ssh sifaka 'sudo /volume1/@appstore/ContainerManager/usr/bin/docker start llm-download'
 ssh sifaka 'sudo /volume1/@appstore/ContainerManager/usr/bin/docker logs llm-download 2>&1 | grep ==='
 ```
+
+### Archived models
+
+As of 2026-12-14, 13 models (1022G):
+
+| Tier | Repo | Size | Notes |
+|------|------|------|-------|
+| small | `mlx-community/gpt-oss-20b-MXFP4-Q8` | 12G | |
+| small | `mlx-community/gemma-4-26b-a4b-it-8bit` | 27G | |
+| small | `mlx-community/Qwen3.8-27B-8bit` | 28G | Dense; current production `TALOS_MODEL` (via OpenRouter) |
+| small | `mlx-community/gemma-4-31b-it-8bit` | 32G | |
+| small | `mlx-community/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-8bit` | 32G | |
+| small | `mlx-community/Qwen3.6-35B-A3B-8bit` | 36G | |
+| small | `mlx-community/Qwen4-35B-A3B-8bit` | 56G | Added 2026-12-14; hoped-for primary talos model on the M5 Ultra |
+| medium | `mlx-community/gpt-oss-120b-MXFP4-Q8` | 60G | |
+| medium | `unsloth/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-GGUF` | 76G | GGUF (llama.cpp), `Q8_0/` + `mmproj-BF16.gguf` only |
+| medium | `mlx-community/Qwen3.8-Flash-Next-oQ6e-mtp` | 141G | |
+| large | `mlx-community/MiMo-V2.6-Flash-RL-mxfp4-q8` | 156G | |
+| large | `mlx-community/MiniMax-M3.1-Flash-oQ3e-mtp` | 183G | |
+| large | `mlx-community/GLM-5.3-Flash-4bit` | 191G | |
+
+**Qwen4-35B-A3B is the hoped-for primary talos model** once the M5 Ultra arrives: an A3B MoE keeps per-token compute low, which matters for Metal prefill. Production stays on Qwen3.8-27B until it is benchmarked on the Mac. The large tier exceeds macOS's default GPU wired-memory limit (~70–75% of unified memory) and needs `iogpu.wired_limit_mb` raised to load.
+
+`hf download` takes one glob per `--include`; extra bare arguments become explicit filenames and silently disable `--include` (the Nemotron Bolt pull fetched only two small files on 2026-10-31 for this reason).
 
 The share and the container were set up by hand, outside Ansible. Moving share, NFS, and container management into `provision-sifaka` is tracked in heph.
 
