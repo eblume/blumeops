@@ -1,6 +1,6 @@
 ---
 title: Planned Version Development
-modified: 2026-10-31
+modified: 2026-12-04
 last-reviewed: 2026-10-26
 tags:
   - explanation
@@ -183,6 +183,10 @@ reshape**, then the next kickoff.
 - Deploys are verified (`argocd app get`, health checks), and the first runs of
   any new scheduled job are green.
 - Any extra completion-gate checks listed at kickoff have been run.
+- **No alert fires without an owner.** Run `mise run agent-health`. Each
+  firing alert is fixed, or named in an open Issue whose Done-when clears it,
+  or it becomes a reflection item at the checkpoint. An alert left firing hides
+  the next incident behind it.
 
 ### Checkpoint ceremony (introspection)
 
@@ -199,7 +203,13 @@ Run it as its own session, not interleaved with queue triage.
 4. **Checks before the next wave:** the capability checks the wave's card named,
    plus the **control-group line**, if the series has a control lane (v0.5 used the V5-83 lane: "better / same / worse,
    and why").
-5. **Reflection items.** Each one ends as exactly one of:
+5. **Deferral sweep.** Search the version's design docs for work put off for
+   later: "interim", "revisit", "not built", "not yet", "for now", "deferred
+   to", "a later slice". Find each one's owner: an open Issue, or a planned row
+   whose own text carries the work. A deferral with no owner, or whose owner
+   has closed or doesn't mention it, becomes a reflection item. A note that
+   lives only in a doc is never re-examined.
+6. **Reflection items.** Each one ends as exactly one of:
    - a next-wave row;
    - a process change (this card, a skill, a template);
    - a rule (memory or AGENTS.md);
@@ -207,14 +217,14 @@ Run it as its own session, not interleaved with queue triage.
    - a re-check at the next checkpoint, written on the next wave's card with
      what to measure;
    - "keep as is" with its data.
-6. **Re-forecast the whole version.** Add a new forecast next to the previous
+7. **Re-forecast the whole version.** Add a new forecast next to the previous
    one, with the same table every time: debt expansion per planned row, issues,
    PRs and operator approvals remaining, the finish date and total spend, each as
    low / central / high. Build it from the wave's actuals (calendar days, PRs per
    issue, approvals per merged PR, spend from the bill), then say **what moved and
    why**, what is now de-risked, and what isn't. The comparison is the point: it
    is often where the biggest risk turns out to have moved somewhere new.
-7. **Model and budget decisions** against the threshold and the new forecast,
+8. **Model and budget decisions** against the threshold and the new forecast,
    with a measured basis for the next wave.
 
 ### Reconciling bodies
