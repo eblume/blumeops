@@ -1,0 +1,1 @@
+pulumi-stack-backup reads its token from the `Pulumi access token` item, where rotations land, instead of the stale field on the `Pulumi` login item; nightly stack exports had failed since 2026-11-21.
