@@ -1,0 +1,1 @@
+Borgmatic: a dead sifaka NFS server no longer hangs the paperless-media dump for ~4 h. ringtail refuses that dump in seconds when sifaka's NFS port is unreachable or a previous tar is still alive in the pod, and indri bounds the tar dump at 20 min, so the nightly run fails fast instead of leaking a D-state tar (eblume/blumeops#2694).
