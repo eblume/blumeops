@@ -9,7 +9,7 @@ tags:
 
 # Hephaestus
 
-[hephaestus](https://github.com/eblume/hephaestus) (`heph`) is the user's
+[hephaestus](https://forge.eblu.me/eblume/hephaestus) (`heph`) is the user's
 self-hosted task + context/knowledge system. It is **hub-and-spoke**: each device
 runs a full local SQLite replica (`hephd --mode local`) and background-syncs
 against one canonical **hub**. Indri runs that hub.

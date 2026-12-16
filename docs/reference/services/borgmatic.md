@@ -115,7 +115,7 @@ bin has captured deletions — it reads 0 while present but empty).
 ## What Gets Backed Up
 
 **Archive tier — main config (`config.yaml`, 02:00), never pruned:**
-- `~/code/personal/zk` - Zettelkasten (migrating into heph docs; see [hephaestus](https://github.com/eblume/hephaestus))
+- `~/code/personal/zk` - Zettelkasten (migrating into heph docs; see hephaestus)
 - `~/Documents` - Personal documents (includes the [[1password]] encrypted export)
 - `~/forgejo` - Git forge data (repos, LFS, `custom/conf`), minus the pull mirrors under `data/forgejo-repositories/mirrors` (29 pull mirrors, 7.68 GB per Forgejo API 2026-10-04 — re-fetchable from upstream), the `talos/` bot fork namespace under `data/forgejo-repositories/talos` (recreated by `mise run forge-reconcile --fork-token …`; open- and merged-PR heads live in the base repos as `refs/pull/N/head`), the live WAL `forgejo.db` (snapshotted into `k8s-dumps-archive/` instead), and the regenerable or ephemeral churn (`data/actions_log`, `data/indexers`, `data/queues`, `data/actions_artifacts`, `data/sessions`, `data/tmp`, `log/`) — the tier never prunes, so only never-lose data rides in (the git repos incl. LFS and `custom/conf`, the DB snapshot, `attachments`, `packages`, `ssh`, `jwt`); all excluded via `exclude_patterns`
 - `~/.local/share/borgmatic/k8s-dumps-archive/` - the archive tier's snapshot staging (never-lose dumps: heph, forgejo.db, horkos, paperless-media tar)

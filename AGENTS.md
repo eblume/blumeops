@@ -6,7 +6,7 @@ Guidance for AI agents working in this repository. See also [[ai-assistance-guid
 
 blumeops is Erich Blume's GitOps repository for personal infrastructure, orchestrated via tailnet `tail8d86e.ts.net`.
 
-**CRITICAL: Public repo at github.com/eblume/blumeops - never commit secrets!**
+**CRITICAL: Public mirror at forge.eblu.me/eblume/blumeops (forge is canonical) - never commit secrets!**
 
 **Shell:** The user's interactive shell may differ from the current harness
 shell, but the user's preferred shell is fish. Configuration is managed by
@@ -360,7 +360,7 @@ Create a new spork: `mise run spork-create <mirror-name>`
 
 ## Task Discovery
 
-BlumeOps tasks live in [hephaestus](https://github.com/eblume/hephaestus) (`heph`),
+BlumeOps tasks live in [hephaestus](https://forge.eblu.me/eblume/hephaestus) (`heph`),
 the user's self-hosted context/task system. The CLI is a thin client of the
 local `hephd` daemon. (This replaced the retired `blumeops-tasks` mise task,
 which read from Todoist.) If this agent doesn't have access to heph, there is a problem, and the agent should propose a fix to add it depending on the current context.
