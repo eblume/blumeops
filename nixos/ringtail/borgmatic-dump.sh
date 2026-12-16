@@ -158,10 +158,75 @@ dump_pv() { # <namespace> <pvc> <subpath> <glob> <name>
   cat "$src"
 }
 
+# Receive talos-data's archive receipt on stdin and place it in the talos pod's
+# snapshot dir for the talos sweep (eblume/blumeops#2703). Validation runs
+# before any exec: a bad receipt must never reach the pod, or the sweep would
+# trust a forged or half-written archive. The tmp+rename keeps the file
+# whole for a reader that may open it at any moment.
+write_receipt() {
+  local receipt pod archive
+  local validator writer
+  receipt="$(cat)"
+  validator='
+import datetime, json, re, sys
+
+def fail(why):
+    sys.stderr.write("borgmatic-dump: talos-data-receipt: " + why + "\n")
+    sys.exit(1)
+
+def no_dup(pairs):
+    if len({k for k, _ in pairs}) != len(pairs):
+        fail("duplicate key")
+    return dict(pairs)
+
+raw = sys.stdin.buffer.read()
+if len(raw) > 4096:
+    fail("larger than 4096 bytes")
+try:
+    doc = json.loads(raw, object_pairs_hook=no_dup)
+except ValueError:
+    fail("not valid JSON")
+if not isinstance(doc, dict):
+    fail("not a JSON object")
+want = {"schema", "archive", "repos", "seq", "sha256", "written_at"}
+if set(doc) != want:
+    fail("keys must be exactly " + ", ".join(sorted(want)))
+if type(doc["schema"]) is not int or doc["schema"] != 1:
+    fail("schema must be integer 1")
+archive = doc["archive"]
+if not isinstance(archive, str) or not archive.startswith("talos-data-") or archive == "talos-data-":
+    fail("archive must be talos-data-<name>")
+repos = doc["repos"]
+if not isinstance(repos, list) or not repos or not all(isinstance(x, str) and x for x in repos):
+    fail("repos must be a non-empty list of non-empty strings")
+if type(doc["seq"]) is not int or doc["seq"] <= 0:
+    fail("seq must be an integer > 0")
+sha = doc["sha256"]
+if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+    fail("sha256 must be 64 lowercase hex digits")
+written = doc["written_at"]
+if not isinstance(written, str):
+    fail("written_at must be a string")
+try:
+    stamp = datetime.datetime.fromisoformat(written[:-1] + "+00:00" if written.endswith("Z") else written)
+except ValueError:
+    fail("written_at must be RFC 3339")
+if stamp.tzinfo is None:
+    fail("written_at must carry a UTC offset")
+print(archive)
+'
+  archive="$(printf '%s' "$receipt" | python3 -c "$validator")"
+  pod=$($K3S kubectl -n talos get pod -l app=talos --field-selector=status.phase=Running \
+    -o jsonpath='{.items[0].metadata.name}')
+  writer="import sys, os; p = '/home/talos/data/event-store-snapshot/archive-receipt.json'; t = p + '.tmp'; d = sys.stdin.buffer.read(); f = open(t, 'wb'); f.write(d); f.close(); os.replace(t, p)"
+  printf '%s' "$receipt" | $K3S kubectl -n talos exec -i "$pod" -- python3 -c "$writer"
+  echo "borgmatic-dump: talos-data-receipt -> archive-receipt.json ($archive)" >&2
+}
+
 if [[ $# -ne 1 ]]; then
   echo "borgmatic-dump: usage: borgmatic-dump <name>" >&2
   echo "  names: mealie horkos navidrome audiobookshelf pulumi-tail8d86e-state" \
-    " pulumi-eblu-me-state talos-data paperless-media mealie-data" >&2
+    " pulumi-eblu-me-state talos-data paperless-media mealie-data talos-data-receipt" >&2
   exit 2
 fi
 
@@ -198,6 +263,9 @@ case $1 in
       'session-index.sqlite*' \
       'event-store/event-store.sqlite*' \
       'event-store-snapshot/event-store.sqlite.tmp'
+    ;;
+  talos-data-receipt)
+    write_receipt
     ;;
   paperless-media)
     dump_tar paperless app=paperless /usr/src/paperless/media paperless-media web

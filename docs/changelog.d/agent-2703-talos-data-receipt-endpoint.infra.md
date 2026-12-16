@@ -1,0 +1,1 @@
+The ringtail borgmatic dump endpoint gains `talos-data-receipt`, which validates the talos-data archive receipt sent on stdin and stores it in the talos pod at `event-store-snapshot/archive-receipt.json`.
