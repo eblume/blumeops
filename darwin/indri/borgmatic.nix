@@ -31,6 +31,11 @@ let
   dumpTalos = "${home}/.local/share/borgmatic/k8s-dumps-talos";
   sqliteSnapshotTimeout = 1200;
   sqliteBusyTimeout = 10;
+  # Bound on one ringtail tar dump (borgmatic-k8s-tar-dump). A stuck NFS-backed
+  # tar on ringtail cannot be killed from here, so this only caps how long
+  # indri waits: the run fails in 20 min instead of the ~4 h the exec stream
+  # took to die (eblume/blumeops#2694).
+  k8sTarTimeout = 1200;
   verifyMarkerDir = "/opt/homebrew/var/state/borgmatic-verification";
   photosRepo = "ssh://xcrtl5tg@xcrtl5tg.repo.borgbase.com/./repo";
   photosSourceDirs = [ "/Volumes/photos/library" "/Volumes/photos/upload" ];
@@ -99,7 +104,7 @@ let
   sqliteHook = db: "          # VACUUM INTO (one read snapshot; writers cannot restart the copy,\n          # unlike .backup) under a hard timeout, see sqlite-dump.sh.j2.\n          - ${binDir}/borgmatic-sqlite-dump \"${db.path}\" \"${dumpArchive}/${db.name}.db\" ${toString sqliteSnapshotTimeout}\n";
   k8sSqliteHook = dir: db: "          - ${binDir}/borgmatic-k8s-sqlite-dump ${db.target} ${db.name} ${dir}/${db.name}.db\n";
   k8sFileHook = dir: db: "          - ${binDir}/borgmatic-k8s-file-dump ${db.target} ${db.name} ${dir}/${db.name}.db\n";
-  k8sTarHook = dir: db: "          - ${binDir}/borgmatic-k8s-tar-dump ${db.target} ${db.name} ${dir}/${db.name}.tar\n";
+  k8sTarHook = dir: db: "          - ${binDir}/borgmatic-k8s-tar-dump ${db.target} ${db.name} ${dir}/${db.name}.tar ${toString k8sTarTimeout}\n";
   operationalTarHook = db: "          # talos-data is excluded: its own config (talos-data.yaml) owns its dump and archive.\n" + k8sTarHook dumpOp db;
 
   mainConfig = ''
@@ -558,14 +563,44 @@ let
     #
     # <name>        - the dump's name in the ringtail endpoint's table
     # <dump_target> - file on this host to receive the tar
+    # <timeout_secs> - hard bound on the whole dump, see the run below
+    #
+    # run_with_timeout is the sqlite helper's (and darwin/indri/mount-sifaka.sh's)
+    # copy: the child argv goes straight through $@, TERM'd on alarm, exit 124.
+    # The timeout cannot kill a tar that ringtail is stuck in D-state on, so a
+    # timed-out dump leaves that tar behind; the ringtail guard refuses to stack
+    # another one on the next run.
     set -euo pipefail
 
     target=''${1:?missing target}
     name=''${2:?missing name}
     dump_target=''${3:?missing dump target}
+    timeout_secs=''${4:?missing timeout}
 
     mode=''${target%%:*}
     ref=''${target#*:}
+
+    run_with_timeout() {
+      secs="$1"
+      shift
+      TT_SECS="$secs" /usr/bin/perl -e '
+      use POSIX ":sys_wait_h";
+      my ($rc, $prev);
+      $prev{CHLD} = $SIG{CHLD};
+      $SIG{CHLD} = "DEFAULT";
+      $pid = fork();
+      exit 127 unless defined $pid;
+      exec @ARGV if $pid == 0;
+      exit 127 if $pid == 0;
+      $SIG{CHLD} = $prev{CHLD};
+      $SIG{ALRM} = sub { kill "TERM" => $pid; exit 124 };
+      alarm $ENV{TT_SECS};
+      waitpid($pid, 0);
+      $rc = $? >> 8;
+      exit 124 if $? & 0x7f;
+      exit $rc;
+    ' "$@"
+    }
 
     case "$mode" in
         ssh)
@@ -574,9 +609,24 @@ let
             # wire is the dump name — pod coordinates live in the ringtail table.
             # accept-new pins ringtail's host key on first contact; BatchMode
             # fails fast instead of prompting in the headless LaunchAgent run.
-            ssh -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+            rc=0
+            run_with_timeout "$timeout_secs" \
+                ssh -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
                 -i "${ringtailKey}" \
-                "$ref" "$name" > "$dump_target"
+                "$ref" "$name" > "$dump_target" || rc=$?
+            if [ "$rc" -ne 0 ]; then
+                # A torn tar must not ride into the archive.
+                rm -f "$dump_target"
+                case "$rc" in
+                    124)
+                        echo "borgmatic-k8s-tar-dump: $name timed out after ''${timeout_secs}s; aborting the run" >&2
+                        ;;
+                    *)
+                        echo "borgmatic-k8s-tar-dump: $name ferry failed (rc=$rc)" >&2
+                        ;;
+                esac
+                exit "$rc"
+            fi
             ;;
         *)
             echo "borgmatic-k8s-tar-dump: unknown target mode: $mode" >&2

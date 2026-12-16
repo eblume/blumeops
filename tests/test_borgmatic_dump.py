@@ -103,6 +103,16 @@ if ((dash >= 0)); then
           ;;
       esac
       ;;
+    bash)
+      # require_no_stale_tar's /proc scan, and only that: any other in-pod
+      # bash command is unmapped and must fail loudly. K3S_PROC_TARS lists
+      # the pids of tar processes alive in the pod.
+      [[ "${cmd[1]:-}" == -c && "${cmd[2]:-}" == *'/proc/[0-9]*'* ]] || {
+        echo "k3s stub: unrecognized bash command: ${cmd[*]}" >&2
+        exit 1
+      }
+      for p in ${K3S_PROC_TARS:-}; do echo "$p"; done
+      ;;
     ls)
       # ls -1 DIR: listing comes from a per-test $DIR/.listing fixture.
       [[ "${cmd[1]:-}" == "-1" ]] || {
@@ -271,6 +281,30 @@ class Stubs:
 @pytest.fixture
 def stubs(tmp_path):
     return Stubs(tmp_path)
+
+
+def write_nfs_probe(stubs: Stubs, rc: int) -> pathlib.Path:
+    """Fake BORGMATIC_NFS_PROBE: logs its server arg, exits rc (0 reachable)."""
+    probe = stubs.k3s.parent / "nfs-probe"
+    probe.write_text(
+        "#!/usr/bin/env bash\n"
+        f'echo "$1" >> "{stubs.k3s.parent}/nfs-probe.log"\n'
+        f"exit {rc}\n",
+        encoding="utf-8",
+    )
+    probe.chmod(0o755)
+    return probe
+
+
+def paperless_stub(stubs: Stubs, pod: str = "paperless-pod", nfs_server="sifaka"):
+    """Canned pod/pvc/pv answers for the paperless-media dump."""
+    stubs.write_mapping(
+        {
+            "kubectl -n paperless get pod -l app=paperless": pod,
+            "kubectl -n paperless get pvc paperless-media": "pv-paperless",
+            "kubectl get pv pv-paperless": nfs_server,
+        }
+    )
 
 
 def get_pod_line(ns: str, sel: str) -> str:
@@ -707,23 +741,98 @@ def test_kubectl_transport_exit1_fails(stubs):
     assert "file changed as we read it" not in r.stderr
 
 
+def paperless_stale_scan(pod: str) -> str:
+    return f"kubectl -n paperless exec -c web {pod} -- bash -c "
+
+
 def test_paperless_media_tar_container(stubs):
     pod = "paperless-pod"
-    stubs.write_mapping({"kubectl -n paperless get pod -l app=paperless": pod})
+    paperless_stub(stubs, pod)
+    write_nfs_probe(stubs, 0)
     media_dir = stubs.pod_fs / "usr/src/paperless/media"
     media_dir.mkdir(parents=True)
     (media_dir / "documents").mkdir()
 
-    r = stubs.run("paperless-media")
+    r = stubs.run(
+        "paperless-media", BORGMATIC_NFS_PROBE=str(stubs.k3s.parent / "nfs-probe")
+    )
     assert r.returncode == 0, r.stderr
-    assert stubs.log_lines() == [
+    log = stubs.log_lines()
+    assert log[-1] == (
+        f"kubectl -n paperless exec -c web {pod} -- "
+        "tar cf - --warning=no-file-changed -C /usr/src/paperless media"
+    )
+    assert log[:3] == [
+        "kubectl -n paperless get pvc paperless-media -o jsonpath={.spec.volumeName}",
+        "kubectl get pv pv-paperless -o jsonpath={.spec.nfs.server}",
         get_pod_line("paperless", "app=paperless"),
-        (
-            f"kubectl -n paperless exec -c web {pod} -- "
-            "tar cf - --warning=no-file-changed -C /usr/src/paperless media"
-        ),
     ]
+    assert log[3].startswith(paperless_stale_scan(pod))
     assert len(r.stdout) > 0
+
+
+def test_paperless_media_refuses_unreachable_nfs(stubs):
+    paperless_stub(stubs)
+    write_nfs_probe(stubs, 1)
+
+    r = stubs.run(
+        "paperless-media", BORGMATIC_NFS_PROBE=str(stubs.k3s.parent / "nfs-probe")
+    )
+    assert r.returncode == 1
+    assert r.stdout == ""
+    assert "NFS server sifaka unreachable" in r.stderr
+    assert "refusing the dump" in r.stderr
+    # the probe asked about the PV's server, and nothing touched the pod:
+    # no stale-tar scan, no exec, so no stat or read of the hung mount
+    assert (stubs.k3s.parent / "nfs-probe.log").read_text() == "sifaka\n"
+    assert not any(" exec " in line for line in stubs.log_lines())
+
+
+def test_paperless_media_refuses_stale_tar(stubs):
+    pod = "paperless-pod"
+    paperless_stub(stubs, pod)
+    write_nfs_probe(stubs, 0)
+    # a previous run's tar (pid 4242) is still in D-state in the pod
+    r = stubs.run(
+        "paperless-media",
+        BORGMATIC_NFS_PROBE=str(stubs.k3s.parent / "nfs-probe"),
+        K3S_PROC_TARS="4242",
+    )
+    assert r.returncode == 1
+    assert r.stdout == ""
+    assert f"a previous tar is still alive in {pod} (pid 4242)" in r.stderr
+    assert not any("tar cf" in line for line in stubs.log_lines())
+
+
+def test_paperless_media_stale_scan_clear_proceeds(stubs):
+    # the /proc scan finds no tar: the dump runs (empty K3S_PROC_TARS)
+    pod = "paperless-pod"
+    paperless_stub(stubs, pod)
+    write_nfs_probe(stubs, 0)
+    media_dir = stubs.pod_fs / "usr/src/paperless/media"
+    media_dir.mkdir(parents=True)
+
+    r = stubs.run(
+        "paperless-media", BORGMATIC_NFS_PROBE=str(stubs.k3s.parent / "nfs-probe")
+    )
+    assert r.returncode == 0, r.stderr
+    assert any("tar cf" in line for line in stubs.log_lines())
+
+
+def test_paperless_media_non_nfs_pv_aborts(stubs):
+    stubs.write_mapping(
+        {
+            "kubectl -n paperless get pvc paperless-media": "pv-paperless",
+            "kubectl get pv pv-paperless": "",
+        }
+    )
+    write_nfs_probe(stubs, 0)
+
+    r = stubs.run(
+        "paperless-media", BORGMATIC_NFS_PROBE=str(stubs.k3s.parent / "nfs-probe")
+    )
+    assert r.returncode == 1
+    assert "PV pv-paperless is not an NFS volume (paperless-media)" in r.stderr
 
 
 def test_mealie_data_tar(stubs, tmp_path):

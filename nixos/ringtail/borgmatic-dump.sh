@@ -86,6 +86,58 @@ dump_tar() { # <namespace> <selector> <dir> <name> [<container>] [<exclude_glob>
   return "$rc"
 }
 
+# Reachability of the NFS server behind a dump's source, bounded. Only a TCP
+# connect to the NFS port: a stat or read on a hard mount of a dead server
+# hangs in D-state, the very failure these guards exist to stop.
+# BORGMATIC_NFS_PROBE (non-root only, like BORGMATIC_K3S) swaps in a stub.
+nfs_server_reachable() { # <server>
+  if [[ ${EUID:-0} -ne 0 && -n "${BORGMATIC_NFS_PROBE:-}" ]]; then
+    "$BORGMATIC_NFS_PROBE" "$1"
+    return
+  fi
+  timeout 5 bash -c "exec 3<>\"/dev/tcp/\$1/2049\"" _ "$1" 2>/dev/null
+}
+
+# Refuse a dump whose source is a PV on an unreachable NFS server, in seconds,
+# rather than inside a tar that never returns.
+require_nfs_reachable() { # <namespace> <pvc> <name>
+  local ns=$1 pvc=$2 name=$3 pv server
+  pv=$($K3S kubectl -n "$ns" get pvc "$pvc" -o jsonpath='{.spec.volumeName}')
+  if [[ -z "$pv" ]]; then
+    echo "borgmatic-dump: PVC $pvc not bound in $ns ($name)" >&2
+    exit 1
+  fi
+  server=$($K3S kubectl get pv "$pv" -o jsonpath='{.spec.nfs.server}')
+  if [[ -z "$server" ]]; then
+    echo "borgmatic-dump: PV $pv is not an NFS volume ($name)" >&2
+    exit 1
+  fi
+  if ! nfs_server_reachable "$server"; then
+    echo "borgmatic-dump: $name: NFS server $server unreachable on tcp/2049; refusing the dump (its tar would hang in D-state on the hard mount and never exit)" >&2
+    exit 1
+  fi
+}
+
+# A previous run's tar can outlive its caller: once stuck in D-state on a
+# hard NFS mount it cannot be killed, so each stacked run leaks one more.
+# Scan /proc in the container (reading comm never touches the mount) for a
+# live tar. Any tar in that container counts, so the web container must never
+# run a tar of its own. The probe is bounded: a wedged exec must not wedge the run.
+require_no_stale_tar() { # <namespace> <selector> <container> <name>
+  local ns=$1 sel=$2 container=$3 name=$4 pod stale
+  pod=$($K3S kubectl -n "$ns" get pod -l "$sel" --field-selector=status.phase=Running \
+    -o jsonpath='{.items[0].metadata.name}')
+  stale=$(timeout 30 "$K3S" kubectl -n "$ns" exec -c "$container" "$pod" -- bash -c \
+    "for d in /proc/[0-9]*; do [ \"\$(cat \"\$d/comm\" 2>/dev/null)\" = tar ] && echo \"\${d#/proc/}\"; done; exit 0") || {
+    echo "borgmatic-dump: $name: could not scan $pod for a stale tar; refusing the dump" >&2
+    exit 1
+  }
+  if [[ -n "$stale" ]]; then
+    echo "borgmatic-dump: $name: a previous tar is still alive in $pod (pid ${stale//$'\n'/ }); refusing to stack another tar on the stuck NFS mount" >&2
+    exit 1
+  fi
+}
+
 # Ferry the pod's own newest backup file matching <glob>. Pod image must ship
 # coreutils (ls/cat). A missing match is a hard error — a live service should
 # have a backup.
@@ -200,6 +252,8 @@ case $1 in
       'event-store-snapshot/event-store.sqlite.tmp'
     ;;
   paperless-media)
+    require_nfs_reachable paperless paperless-media paperless-media
+    require_no_stale_tar paperless app=paperless web paperless-media
     dump_tar paperless app=paperless /usr/src/paperless/media paperless-media web
     ;;
   # The whole mealie data dir (recipe images included). mealie.db is staged
