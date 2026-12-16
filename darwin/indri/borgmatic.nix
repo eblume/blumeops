@@ -31,10 +31,10 @@ let
   dumpTalos = "${home}/.local/share/borgmatic/k8s-dumps-talos";
   sqliteSnapshotTimeout = 1200;
   sqliteBusyTimeout = 10;
-  # Bound on one ringtail tar dump (borgmatic-k8s-tar-dump). A stuck NFS-backed
-  # tar on ringtail cannot be killed from here, so this only caps how long
-  # indri waits: the run fails in 20 min instead of the ~4 h the exec stream
-  # took to die (eblume/blumeops#2694).
+  # Bound on the paperless-media tar dump only (the hard NFS mount that hung
+  # ~4 h in eblume/blumeops#2694). A stuck tar on ringtail cannot be killed from
+  # here, so this only caps how long indri waits. The other tar dumps
+  # (talos-data, mealie-data) carry timeout 0 = unbounded.
   k8sTarTimeout = 1200;
   verifyMarkerDir = "/opt/homebrew/var/state/borgmatic-verification";
   photosRepo = "ssh://xcrtl5tg@xcrtl5tg.repo.borgbase.com/./repo";
@@ -69,8 +69,8 @@ let
     "pulumi-tail8d86e-state"
     "pulumi-eblu-me-state"
   ];
-  k8sTarDumps = map (name: { inherit name; target = ringtail; }) [ "talos-data" "mealie-data" ];
-  archiveK8sTarDumps = [ { name = "paperless-media"; target = ringtail; } ];
+  k8sTarDumps = map (name: { inherit name; target = ringtail; timeout = 0; }) [ "talos-data" "mealie-data" ];
+  archiveK8sTarDumps = [ { name = "paperless-media"; target = ringtail; timeout = k8sTarTimeout; } ];
   archiveSqliteDumps = [
     { name = "heph"; path = "${home}/.local/share/heph/heph.db"; }
     { name = "forgejo"; path = "${home}/forgejo/data/forgejo.db"; }
@@ -104,7 +104,7 @@ let
   sqliteHook = db: "          # VACUUM INTO (one read snapshot; writers cannot restart the copy,\n          # unlike .backup) under a hard timeout, see sqlite-dump.sh.j2.\n          - ${binDir}/borgmatic-sqlite-dump \"${db.path}\" \"${dumpArchive}/${db.name}.db\" ${toString sqliteSnapshotTimeout}\n";
   k8sSqliteHook = dir: db: "          - ${binDir}/borgmatic-k8s-sqlite-dump ${db.target} ${db.name} ${dir}/${db.name}.db\n";
   k8sFileHook = dir: db: "          - ${binDir}/borgmatic-k8s-file-dump ${db.target} ${db.name} ${dir}/${db.name}.db\n";
-  k8sTarHook = dir: db: "          - ${binDir}/borgmatic-k8s-tar-dump ${db.target} ${db.name} ${dir}/${db.name}.tar ${toString k8sTarTimeout}\n";
+  k8sTarHook = dir: db: "          - ${binDir}/borgmatic-k8s-tar-dump ${db.target} ${db.name} ${dir}/${db.name}.tar ${toString db.timeout}\n";
   operationalTarHook = db: "          # talos-data is excluded: its own config (talos-data.yaml) owns its dump and archive.\n" + k8sTarHook dumpOp db;
 
   mainConfig = ''
@@ -563,7 +563,7 @@ let
     #
     # <name>        - the dump's name in the ringtail endpoint's table
     # <dump_target> - file on this host to receive the tar
-    # <timeout_secs> - hard bound on the whole dump, see the run below
+    # <timeout_secs> - hard bound on the whole dump, 0 = unbounded
     #
     # run_with_timeout is the sqlite helper's (and darwin/indri/mount-sifaka.sh's)
     # copy: the child argv goes straight through $@, TERM'd on alarm, exit 124.
