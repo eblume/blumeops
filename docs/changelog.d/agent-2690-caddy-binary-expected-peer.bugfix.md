@@ -1,0 +1,1 @@
+indri's seed-secrets stray scan no longer flags the caddy `.caddy-binary` store-path marker (written by the caddy postActivation, eblume/blumeops#2512) as a stray in `~/.config/caddy`: it is listed in that dir's `expected_peers` in darwin/indri/secrets.json, so `SeedSecretsCheckFailed` clears and real drift pages again (eblume/blumeops#2690).
