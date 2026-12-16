@@ -1,0 +1,1 @@
+Doc review: `reference/kubernetes/tailscale-operator` — corrected the pinned operator version (v1.94.2 → v1.102.5) and the nameserver image (now the local `blumeops/tailscale-k8s-nameserver`, no longer upstream `:stable`); stamped last-reviewed.
