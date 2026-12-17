@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pyyaml==6.0.3"]
+# dependencies = ["pyyaml==6.0.5"]
 # ///
 #MISE description="Run each local-hook red fixture (tests/guards/red/<id>/) against its guard: the guard must pass the unmodified tree and reject the tree with the fixture overlaid. Self-tests the mechanism first; --self-test runs only that. Guards without a fixture are skipped; CI-job fixtures must be non-empty and are declared, not executed"
 """Execute the red fixtures of local prek hooks (every-guard-has-a-red-fixture).

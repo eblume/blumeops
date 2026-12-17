@@ -728,8 +728,8 @@ services:
 
   - name: flyio-tailscale
     type: fly
-    last-reviewed: "2026-11-18"
-    current-version: "v1.104.7"
+    last-reviewed: "2026-12-17"
+    current-version: "v1.106.6"
     upstream-source: https://github.com/tailscale/tailscale/releases
     notes: >-
       Was pinned at v1.94.2 after v1.96.5 broke MagicDNS in the Fly container
@@ -741,11 +741,12 @@ services:
       v1.104 train: Go 1.27 and lower WireGuard memory, container image adds
       no behavior changes).
       2026-11-18: bumped v1.104.1 -> v1.104.7 (digest-pinned COPY --from; digest verified against the v1.104.7 tag).
+      2026-12-17: bumped v1.104.7 -> v1.106.6 (digest-pinned COPY --from; digest verified against the v1.106.6 tag; v1.106.7 has no Docker Hub tag yet). Changelog: 1.106.3 adds ML-KEM-768 WireGuard handshakes and an auth-key restart note for the container entrypoint; check MagicDNS and peer reachability after the deploy.
 
   - name: flyio-nginx
     type: fly
-    last-reviewed: "2026-11-18"
-    current-version: "1.30.7-alpine"
+    last-reviewed: "2026-12-17"
+    current-version: "1.30.9-alpine"
     upstream-source: https://hub.docker.com/_/nginx
     notes: >-
       Base image for Fly proxy (fly/Dockerfile), digest-pinned. 2026-07-19:
@@ -761,6 +762,7 @@ services:
       stable train: CVE-2026-15176, CVE-2026-93479, CVE-2026-95101,
       CVE-2026-97629, CVE-2026-97205); digest updated.
       2026-11-18: bumped 1.30.6 -> 1.30.7 (stable-branch security release); base moved to alpine 3.24.4, so the fly/Dockerfile apk pins moved to git 2.54.1-r0 and openssh-server 10.3_p1-r2.
+      2026-12-17: bumped 1.30.7 -> 1.30.9 (stable-branch security releases in 1.30.8 and 1.30.9, CVE-2026-137663, CVE-2026-141128, CVE-2026-141132, CVE-2026-141133, CVE-2026-141135, CVE-2026-141138); digest verified against the 1.30.9-alpine tag.
 
   - name: flyio-alloy
     type: fly
@@ -845,6 +847,7 @@ services:
       2.21.3 -> 2.21.4 (patch).
       2026-10-17: bumped 2.21.4 -> 2.21.5 (patch); ansible-lint hook pin
       26.8.0 -> 26.10.1 in lockstep (prek.toml additional_dependencies).
+      2026-12-17: ansible-core 2.22.1 deferred — mise.toml pin not bumped because the pod sandbox cannot install it (mise EACCES), which blocks `mise run horkos-test`/`agent-lint`. The prek ansible-lint/core pair moved to 26.11.1/2.22.1 (prek.toml), reviewed: no `no_log`/`invocation`/Python 3.12 use in ansible/.
 
   - name: prek
     type: mise
@@ -892,6 +895,7 @@ services:
       2026-09-17: bumped 3.259.0 -> 3.263.0 (monthly refresh).
       2026-10-17: bumped 3.263.0 -> 3.270.0 (monthly refresh; the env-edit
       conflict check and log-secrets redaction are behavior changes only).
+      2026-12-17: 3.281.0 deferred — mise.toml pin not bumped (the pod sandbox cannot install it). Reviewed: 3.273 removed `pulumi watch` and bare `pulumi logs`, and 3.275 removed non-project DIY stores; no use found in pulumi/, mise-tasks/, ansible/, .forgejo/. The pulumi-stack-backup container keeps its own 3.237.0 pin.
 
   - name: pulumi-stack-backup
     type: container

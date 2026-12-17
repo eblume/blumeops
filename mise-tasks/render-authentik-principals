@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pyyaml==6.0.3", "rich==15.0.0"]
+# dependencies = ["pyyaml==6.0.5", "rich==15.0.0"]
 # ///
 #MISE description="Render the Authentik blueprint principal entries (users, groups, policybindings) from principals.yaml + retiring.yaml; --check fails on ConfigMap drift (the Lint gate)"
 #USAGE flag "--check" help="Fail with a drift report if the committed configmap-blueprint.yaml differs from the rendered output"

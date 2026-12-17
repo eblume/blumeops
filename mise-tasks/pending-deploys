@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["httpx[socks]==0.28.1", "rich==15.0.0", "pyyaml==6.0.3"]
+# dependencies = ["httpx[socks]==0.29.0", "rich==15.0.0", "pyyaml==6.0.5"]
 # ///
 #MISE description="Report first-party image releases not yet pinned/deployed on main, plus open pin-bump PRs"
 #USAGE flag "--all" help="Print every first-party image checked (pinned, latest, status), not just pending ones"

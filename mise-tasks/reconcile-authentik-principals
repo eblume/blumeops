@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pyyaml==6.0.3", "rich==15.0.0", "httpx==0.28.1"]
+# dependencies = ["pyyaml==6.0.5", "rich==15.0.0", "httpx==0.29.0"]
 # ///
 #MISE description="[human] Reconcile live Authentik against the principals.yaml/retiring.yaml rosters: list (default) diffs live vs roster and lists unknown live accounts; --delete previews or (with --apply) deletes retiring.yaml entries — refusing a zot identity without keys_revoked: true — and sweeps each principal's Grafana JIT user"
 #USAGE flag "--check" help="List mode, but exit 1 if anything is out of sync (unknown live accounts, active queued users)"
