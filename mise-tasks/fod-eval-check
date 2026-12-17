@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.12"
 # dependencies = [
-#   "pytest==9.1.1",
+#   "pytest==9.2.0",
 # ]
 # ///
 #MISE description="Run the eval-based FOD check (fod-eval-check/): instantiate every entry point of the blumeops nix trees (ringtail, all containers; darwin out of scope), walk and classify every fixed-output derivation — fail-closed. --self-test runs the red/green fixture meta-tests instead"

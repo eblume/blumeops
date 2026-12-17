@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pyyaml==6.0.3"]
+# dependencies = ["pyyaml==6.0.5"]
 # ///
 #MISE description="Validate that every argocd/apps Application points at a source the talos bot cannot move"
 """Validate the app-of-apps payload: no mutable agent-writable pointers.

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["httpx==0.28.1", "pyyaml==6.0.3", "rich==15.0.0", "typer==0.27.3"]
+# dependencies = ["httpx==0.29.0", "pyyaml==6.0.5", "rich==15.0.0", "typer==0.27.3"]
 # ///
 #MISE description="[human] Reconcile eblume's forge desired state — the talos + horkos-forge bots' collaborations, webhooks, labels, and forks (repos.json), branch protections (forge/branch-protections.json), and tag protections (forge/tag-protections.json); --check is the single forge drift check (daily + same-repo PRs)"
 #MISE alias=["ara","agent-repo-access"]

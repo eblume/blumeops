@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["httpx==0.28.1", "rich==15.0.0", "typer==0.27.3"]
+# dependencies = ["httpx==0.29.0", "rich==15.0.0", "typer==0.27.3"]
 # ///
 #MISE description="[human] Reconcile the OpenRouter workspace guardrail against openrouter/guardrails.json; --check exits 1 on drift, --dry-run prints the PATCH, the plain run applies and reads back (run from gilbert: the management key comes from the blumeops vault)"
 #USAGE flag "--check" help="Exit 1 if the live guardrail differs from openrouter/guardrails.json (0 when clean)"

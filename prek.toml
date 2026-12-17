@@ -51,7 +51,7 @@ language = "python"
 files = '^ansible/|\.ansible-lint$|^prek\.toml$'
 pass_filenames = false
 require_serial = true
-additional_dependencies = ["ansible-lint==26.10.1", "ansible-core==2.21.5"]
+additional_dependencies = ["ansible-lint==26.11.1", "ansible-core==2.22.1"]
 
 # Python - ruff for linting and formatting
 #
@@ -75,7 +75,7 @@ additional_dependencies = ["ansible-lint==26.10.1", "ansible-core==2.21.5"]
 # `[human]` prefixes AGENTS.md keys the agent fence off, and breaks aliases.
 [[repos]]
 repo = "https://github.com/astral-sh/ruff-pre-commit"
-rev = "ef6cf06c079dd6b299dfc720b0f14400c9d168e1" # v0.17.5
+rev = "38633d9dcfcefeec97cfd6ca7d3466f08dd696d4" # v0.17.7
 hooks = [
   # make-venv.py is vendored byte-exact from the pinned pyproject-nix rev
   # (the generate-authentik-venv-lock gate fails on any drift), so it must
@@ -116,7 +116,7 @@ hooks = [
 
 [[repos]]
 repo = "https://github.com/scop/pre-commit-shfmt"
-rev = "479be5958357ba5ab65ce47172117348516860e9"             # v3.14.1-1
+rev = "f610ff2b04f2e83e576ee003a985cff981e338fe"             # v3.15.0-1
 hooks = [{ id = "shfmt", args = ["-i", "2", "-ci", "-bn"] }]
 
 # TOML - taplo
@@ -132,7 +132,7 @@ hooks = [{ id = "taplo-format" }, { id = "taplo-lint", args = ["--no-schema"] }]
 # bytes and restart zot on the first apply. check-json still validates it.
 [[repos]]
 repo = "https://github.com/rbubley/mirrors-prettier"
-rev = "c035d5c3fc2ce295b961030061d09de67d9203dc" # v3.10.1
+rev = "95bfc3e4fe1aaeb838617a6f0c949684b2b84e91" # v3.10.3
 hooks = [
   { id = "prettier", types_or = [
     "json",

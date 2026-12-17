@@ -20,7 +20,7 @@ fod-eval-check/
 ```
 
 Run: `mise run fod-eval-check [--repo DIR] [--flake-src REF] [--store PATH]`.
-The mise task's PEP 723 script pins `pytest==9.1.1` (lockstep with the
+The mise task's PEP 723 script pins `pytest==9.2.0` (lockstep with the
 aspects task). `mise run fod-eval-check -- --self-test` runs the fixture
 meta-tests instead of the full tree (nix evals only).
 
