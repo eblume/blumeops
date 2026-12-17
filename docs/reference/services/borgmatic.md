@@ -148,6 +148,7 @@ All ringtail k8s dumps run through ringtail's `borgmatic` dump endpoint (dedicat
 **K8s dumps:**
 - [[horkos]] - approval-queue dispatch (`/data/horkos.db`, on ringtail) — SQLite dump, only copy
 - paperless-media — document library: originals, archived, thumbnails (NFS media PVC on [[sifaka]]); multi-container pod, tarred in the `web` container — in-pod tar, streamed back
+  - Guarded on ringtail (`nixos/ringtail/borgmatic-dump.sh`): refused in seconds when sifaka's NFS port is unreachable, or when a previous dump's `tar` is still alive in the pod. On indri the paperless-media dump alone is bounded by a 20-min timeout (`k8sTarTimeout`), so a hung dump fails the run instead of hanging ~4 h (eblume/blumeops#2694); talos-data and mealie-data stay unbounded.
 
 **Operational tier (03:00) — rotating, local-only (staged into `k8s-dumps-op/`):**
 
