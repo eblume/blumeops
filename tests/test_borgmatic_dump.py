@@ -97,6 +97,18 @@ if ((dash >= 0)); then
             exit 1
           fi
           ;;
+        "import sys, os;"*)
+          # receipt writer: stdin -> PATH.tmp, then rename onto PATH
+          re="p = '([^']*)'"
+          if [[ "$code" =~ $re ]]; then
+            dest="$pod_fs/${BASH_REMATCH[1]}"
+            mkdir -p "$(dirname "$dest")"
+            cat >"$dest.tmp" && mv "$dest.tmp" "$dest"
+          else
+            echo "k3s stub: unparseable writer code: $code" >&2
+            exit 1
+          fi
+          ;;
         *)
           echo "k3s stub: unrecognized python3 -c code: $code" >&2
           exit 1
@@ -353,6 +365,7 @@ def test_usage_no_args(stubs):
     r = stubs.run()
     assert r.returncode == 2
     assert "usage: borgmatic-dump <name>" in r.stderr
+    assert "talos-data-receipt" in r.stderr
     assert stubs.log_lines() == []
 
 
@@ -864,6 +877,104 @@ def test_mealie_data_tar(stubs, tmp_path):
         "mealie.db" in m or "borgmatic-backup" in m or "mealie.log" in m
         for m in members
     )
+
+
+# --- talos-data-receipt (stdin -> talos pod snapshot dir) -----------------
+
+RECEIPT_PATH = "home/talos/data/event-store-snapshot/archive-receipt.json"
+
+
+def receipt_doc(**overrides) -> dict:
+    doc = {
+        "schema": 1,
+        "archive": "talos-data-2026-10-06T0200",
+        "repos": ["sifaka-local", "borgbase-offsite"],
+        "seq": 12,
+        "sha256": "a" * 64,
+        "written_at": "2026-10-06T02:00:00Z",
+    }
+    doc.update(overrides)
+    return doc
+
+
+def test_receipt_valid_writes_pod_file(stubs):
+    pod = "talos-pod"
+    stubs.write_mapping({"kubectl -n talos get pod -l app=talos": pod})
+    body = json.dumps(receipt_doc()).encode()
+
+    r = subprocess.run(
+        [BASH, str(SCRIPT), "talos-data-receipt"],
+        env=stubs.env(),
+        input=body,
+        capture_output=True,
+        check=False,
+    )
+    err = r.stderr.decode("utf-8", "replace")
+    assert r.returncode == 0, err
+    assert (
+        "borgmatic-dump: talos-data-receipt -> archive-receipt.json "
+        "(talos-data-2026-10-06T0200)"
+    ) in err
+    assert (stubs.pod_fs / RECEIPT_PATH).read_bytes() == body
+    assert not (stubs.pod_fs / (RECEIPT_PATH + ".tmp")).exists()
+    assert stubs.log_lines() == [
+        get_pod_line("talos", "app=talos"),
+        (
+            f"kubectl -n talos exec -i {pod} -- python3 -c "
+            "import sys, os; p = '/home/talos/data/event-store-snapshot/archive-receipt.json'; "
+            "t = p + '.tmp'; d = sys.stdin.buffer.read(); f = open(t, 'wb'); "
+            "f.write(d); f.close(); os.replace(t, p)"
+        ),
+    ]
+
+
+RECEIPT_BAD = {
+    "sha256_upper": (json.dumps(receipt_doc(sha256="A" * 64)), "sha256"),
+    "sha256_63": (json.dumps(receipt_doc(sha256="a" * 63)), "sha256"),
+    "schema_2": (json.dumps(receipt_doc(schema=2)), "schema"),
+    "schema_true": (json.dumps(receipt_doc(schema=True)), "schema"),
+    "extra_key": (json.dumps(receipt_doc(extra=1)), "keys must be exactly"),
+    "seq_0": (json.dumps(receipt_doc(seq=0)), "seq"),
+    "seq_str": (json.dumps(receipt_doc(seq="12")), "seq"),
+    "seq_bool": (json.dumps(receipt_doc(seq=True)), "seq"),
+    "archive_prefix": (json.dumps(receipt_doc(archive="mealie-2026")), "archive"),
+    "archive_empty_suffix": (json.dumps(receipt_doc(archive="talos-data-")), "archive"),
+    "repos_empty": (json.dumps(receipt_doc(repos=[])), "repos"),
+    "repos_non_string": (json.dumps(receipt_doc(repos=["ok", 3])), "repos"),
+    "written_at_no_offset": (
+        json.dumps(receipt_doc(written_at="2026-10-06T02:00:00")),
+        "written_at",
+    ),
+    "written_at_garbage": (
+        json.dumps(receipt_doc(written_at="yesterday")),
+        "written_at",
+    ),
+    "not_json": ("{not json", "not valid JSON"),
+    "empty": ("", "not valid JSON"),
+    "too_large": (
+        json.dumps(receipt_doc(repos=["x" * 5000])),
+        "larger than 4096 bytes",
+    ),
+}
+
+
+@pytest.mark.parametrize("body,why", RECEIPT_BAD.values(), ids=RECEIPT_BAD.keys())
+def test_receipt_invalid_rejected_before_exec(stubs, body, why):
+    stubs.write_mapping({"kubectl -n talos get pod -l app=talos": "talos-pod"})
+    r = subprocess.run(
+        [BASH, str(SCRIPT), "talos-data-receipt"],
+        env=stubs.env(),
+        input=body.encode(),
+        capture_output=True,
+        check=False,
+    )
+    err = r.stderr.decode("utf-8", "replace")
+    assert r.returncode == 1, err
+    assert "borgmatic-dump: talos-data-receipt: " in err
+    assert why in err
+    assert not (stubs.pod_fs / RECEIPT_PATH).exists()
+    # validation runs before any kubectl exec: no exec line in the log
+    assert not any(" exec " in line for line in stubs.log_lines())
 
 
 # --- fail-loudly guarantees ----------------------------------------------
