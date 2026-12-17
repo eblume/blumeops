@@ -26,7 +26,7 @@ Self-hosted document management system with OCR, tagging, and full-text search.
 | **Upstream** | [paperless-ngx/paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) |
 | **Database** | `paperless` on [[postgresql|blumeops-pg]] |
 | **Storage** | NFS on [[sifaka]] at `/volume1/paperless` |
-| **Auth** | [[authentik]] OIDC + local admin |
+| **Auth** | [[authentik]] OIDC (public client: web callback + Swift Paperless iOS `x-paperless://oidc-callback`) + local admin |
 
 ## Architecture
 

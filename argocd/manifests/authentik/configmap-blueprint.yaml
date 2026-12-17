@@ -527,7 +527,7 @@ data:
       labels:
         blueprints.goauthentik.io/description: "Paperless-ngx OIDC provider and application"
     entries:
-      # OAuth2 provider for Paperless-ngx (confidential client)
+      # OAuth2 provider for Paperless-ngx
       - model: authentik_providers_oauth2.oauth2provider
         id: paperless-provider
         identifiers:
@@ -536,7 +536,10 @@ data:
           name: Paperless
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
           invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
-          client_type: confidential
+          # Public so the Swift Paperless iOS app can log in with PKCE and no
+          # secret, on the same client_id the server advertises. The web flow
+          # still sends client_secret; Authentik ignores it for public clients.
+          client_type: public
           client_id: paperless
           client_secret: !Env AUTHENTIK_PAPERLESS_CLIENT_SECRET
           redirect_uris:
@@ -544,6 +547,8 @@ data:
               url: https://paperless.ops.eblu.me/accounts/oidc/authentik/login/callback/
             - matching_mode: strict
               url: https://paperless.tail8d86e.ts.net/accounts/oidc/authentik/login/callback/
+            - matching_mode: strict
+              url: x-paperless://oidc-callback
           signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
           property_mappings:
             - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
