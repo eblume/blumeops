@@ -1,7 +1,7 @@
 ---
 title: ArgoCD
-modified: 2026-10-16
-last-reviewed: 2026-06-09
+modified: 2026-12-17
+last-reviewed: 2026-12-17
 tags:
   - service
   - gitops
@@ -47,21 +47,21 @@ The forge's public/private split (eblume/blumeops#1208) moves `ROOT_URL` to `htt
 
 `selfHeal` is **off** everywhere: hand-applied drift is not reverted, and several resources are manual by design (the `immich-db` Secret).
 
-`prune` is **on for the thirteen generator-backed apps below and off everywhere else**. Where it is off, removing a resource from git does not delete it from the cluster, and deletions stay a deliberate `argocd app sync --prune` — run from a host with the CLI (gilbert or ringtail) or through the `prune` input on the [[request-a-privileged-run|ArgoCD Deploy]] workflow.
+`prune` is **on for the fifteen generator-backed apps below and off everywhere else**. Where it is off, removing a resource from git does not delete it from the cluster, and deletions stay a deliberate `argocd app sync --prune` — run from a host with the CLI (gilbert or ringtail) or through the `prune` input on the [[request-a-privileged-run|ArgoCD Deploy]] workflow.
 
 **Never spell the defaults** (`prune: false`, `selfHeal: false`) in an Application manifest. The application controller round-trips the Application spec through its Go structs — where both fields are `omitempty` — every time it initiates an automated sync, so explicit-false fields vanish from the live object the first time the app auto-syncs. The `apps` root then sees a field-level diff it can never reconcile and flaps `OutOfSync` (the 2026-08-18 `ArgoCDAppOutOfSync` episode: `talos` auto-synced during a release blitz and its live CR normalized to `automated: {}`). Write `automated: {}` for plain automated sync, and only add `prune: true` where intended.
 
 ### Orphan ConfigMaps from generators
 
-Thirteen apps render their config through a kustomize `configMapGenerator`, which appends a content hash to the ConfigMap name so that editing the content rolls the pods. Under `prune: false` the superseded ConfigMap was never deleted, ArgoCD counted it as pending-prune, and **the app read `OutOfSync` indefinitely** — tripping `ArgoCDAppOutOfSync` on a merge that deployed exactly as intended, and stranding another ConfigMap on every later content edit.
+Fifteen apps render their config through a kustomize `configMapGenerator`, which appends a content hash to the ConfigMap name so that editing the content rolls the pods. Under `prune: false` the superseded ConfigMap was never deleted, ArgoCD counted it as pending-prune, and **the app read `OutOfSync` indefinitely** — tripping `ArgoCDAppOutOfSync` on a merge that deployed exactly as intended, and stranding another ConfigMap on every later content edit.
 
-These thirteen therefore carry `prune: true`:
+These fifteen therefore carry `prune: true`:
 
-`alloy-ringtail`, `alloy-tracing-ringtail`, `frigate`, `grafana-ringtail`, `homepage`, `kiwix-ringtail`, `loki-ringtail`, `ntfy`, `ollama`, `prometheus-ringtail`, `prowler-ringtail`, `tempo-ringtail`, `unpoller-ringtail`
+`alloy-ringtail`, `alloy-tracing-ringtail`, `frigate`, `grafana-ringtail`, `homepage`, `horkos`, `kiwix-ringtail`, `loki-ringtail`, `ntfy`, `ollama`, `prometheus-ringtail`, `prowler-ringtail`, `talos`, `tempo-ringtail`, `unpoller-ringtail`
 
 The cost is the general one: a resource dropped from git under one of these apps is deleted from the cluster on the next sync, rather than lingering. That is the intended trade — the alternative was an alert that flaps on every correct config edit. Nothing else changes, because ArgoCD prunes only what it *tracks*: resources created by a controller rather than by ArgoCD (an [[external-secrets]] `Secret`, say) carry no tracking label and are not candidates.
 
-Tracking is label-based (`app.kubernetes.io/instance`; no `resourceTrackingMethod` is configured, so ArgoCD's default applies). Five of the thirteen share the `monitoring` namespace and two share `alloy`, but each Application has a distinct name and therefore a distinct label, so they do not prune each other's resources.
+Tracking is label-based (`app.kubernetes.io/instance`; no `resourceTrackingMethod` is configured, so ArgoCD's default applies). Five of the fifteen share the `monitoring` namespace and two share `alloy`, but each Application has a distinct name and therefore a distinct label, so they do not prune each other's resources.
 
 The [[request-a-privileged-run|ArgoCD Deploy]] `prune` input remains the route for the apps that keep `prune: false`.
 
