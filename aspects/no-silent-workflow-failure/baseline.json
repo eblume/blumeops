@@ -20,7 +20,6 @@
     ".forgejo/workflows/ringtail-rebuild.yaml",
     ".forgejo/workflows/tests.yaml"
   ],
-  "eblume/cv": [".forgejo/workflows/cv-release.yaml"],
   "eblume/gamedev": [".forgejo/workflows/ci.yml"],
   "eblume/hephaestus": [
     ".forgejo/workflows/build.yaml",
