@@ -69,7 +69,7 @@ days until someone powered it on by hand. While it was down:
   immich, paperless, torrents), and the stuck I/O pushed ringtail's load past 50.
 - The nightly paperless-media dump hung on that mount, which failed the whole
   borgmatic run, including the BorgBase offsite archive
-  ([eblume/blumeops#2694](https://forge.eblu.me/eblume/blumeops/issues/2694)).
+  ([eblume/blumeops#2694](https://forge.ops.eblu.me/eblume/blumeops/issues/2694)).
 
 The only signal was borg failures. No alert fires on sifaka being unreachable.
 
