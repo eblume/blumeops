@@ -18,6 +18,7 @@ Synology NAS providing network storage and backup target.
 | **Model** | Synology DS423+ (DSM 7) |
 | **Storage** | 10.9TB RAID 5 (4x Seagate IronWolf 4TB, ST4000VN006) |
 | **Role** | Backup target, media storage |
+| **Power** | Battery station only, no UPS; restart after power loss is on (see [[power#Failure mode: a sub-second blip powers off sifaka]]) |
 
 ## Network Shares
 
@@ -176,6 +177,7 @@ Data protection for sifaka itself currently relies on the Synology RAID 5 config
 ## Related
 
 - [[troubleshoot-sifaka-nfs]] - NFS permission denied troubleshooting
+- [[power]] - Power chain, blip failure mode, and the power-recovery setting
 - [[backups|Backups]] - Backup policy
 - [[borgmatic]] - Backup system
 - [[frigate]] - NVR recordings consumer

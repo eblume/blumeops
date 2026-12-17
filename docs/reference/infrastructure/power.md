@@ -1,6 +1,6 @@
 ---
 title: Power
-modified: 2026-09-22
+modified: 2026-12-14
 last-reviewed: 2026-09-22
 tags:
   - infrastructure
@@ -38,7 +38,7 @@ AC Grid (120V) → Anker SOLIX F2000 ─┬─→ CyberPower CP1000PFCLCD → in
 
 | Device | Role | Outage behaviour |
 |--------|------|------------------|
-| [[sifaka]] | NAS | Survives on battery; may see the station's transfer blip |
+| [[sifaka]] | NAS | Can power off on the station's transfer blip; restarts itself on power return (see below) |
 | UniFi Express 7 | WiFi router | Same; expect a brief network drop during a grid outage |
 | Starlink | Satellite internet uplink | Same |
 | Standing desk, monitors, chargers | Office | Same |
@@ -56,6 +56,36 @@ The cost is that the router and Starlink now ride the battery station's slower
 transfer, so a grid outage can still drop the network briefly even though the
 servers stay up. There is no wire routing today that avoids this; a second,
 larger UPS would.
+
+## Failure mode: a sub-second blip powers off sifaka
+
+On 2026-12-08 at about 12:55 PST a grid blip of under a second got through the
+battery station's transfer. indri, ringtail and the desk switch stayed up on the
+UPS. Everything on the battery station alone rebooted: the UX7, the Flex Mini by
+the router, and sifaka. WiFi came back by itself, but sifaka stayed off for six
+days until someone powered it on by hand. While it was down:
+
+- Every sifaka NFS mount on ringtail hung (frigate, navidrome, audiobookshelf,
+  immich, paperless, torrents), and the stuck I/O pushed ringtail's load past 50.
+- The nightly paperless-media dump hung on that mount, which failed the whole
+  borgmatic run, including the BorgBase offsite archive
+  ([eblume/blumeops#2694](https://forge.ops.eblu.me/eblume/blumeops/issues/2694)).
+
+The only signal was borg failures. No alert fires on sifaka being unreachable.
+
+sifaka stayed off because DSM's power-recovery setting ("Restart automatically
+when power issue is fixed", `enableRCPower` in `/etc/synoinfo.conf`) was off. It
+was turned on 2026-12-14, from the shell rather than the DSM UI:
+
+```bash
+ssh sifaka 'sudo /usr/syno/bin/synowebapi --exec api=SYNO.Core.Hardware.PowerRecovery method=get version=1'
+ssh sifaka 'sudo /usr/syno/bin/synowebapi --exec api=SYNO.Core.Hardware.PowerRecovery method=set version=1 rc_power_config=true'
+```
+
+With that setting on, a blip costs a reboot instead of an outage that lasts until
+someone notices. The plan is to buy a second UPS for the network and NAS stack
+(UX7, Starlink, the router-side Flex Mini, sifaka), so that a blip costs
+nothing. That UPS has not been bought yet.
 
 ## Related
 
