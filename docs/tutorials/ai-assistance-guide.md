@@ -19,7 +19,7 @@ These are non-negotiable for AI agents working in this repo:
 
 1. **Always pass an explicit kubectl context: `--context=k3s-ringtail`** - Work contexts (`eks-*`) exist that must never be touched. (The retired `minikube-indri` context may still linger in kubeconfigs — it is dead; see [[retire-minikube]].)
 2. **Start every task by finding and reading the relevant docs** - Grep `docs/` and follow wiki-links
-3. **Never commit secrets** - The repo is public at github.com/eblume/blumeops
+3. **Never commit secrets** - The repo is public on the forge mirror
 4. **Wait for user review before deploying** - Create PRs, don't auto-deploy
 5. **Never merge PRs without explicit request** - The user merges after review
 
@@ -109,7 +109,7 @@ BlumeOps operations are driven by mise tasks. Run `mise tasks` to list all avail
 | `docs-review` | Review the most stale doc by last-reviewed date |
 | `runner-logs` | View Forgejo workflow logs (indri or ringtail runner) |
 
-For task discovery, BlumeOps tasks live in [hephaestus](https://github.com/eblume/hephaestus) (`heph`), not Todoist. List outstanding work with `heph list --project Blumeops --json --due`.
+For task discovery, BlumeOps tasks live in hephaestus (`heph`), not Todoist. List outstanding work with `heph list --project Blumeops --json --due`.
 
 For ArgoCD operations, use the `argocd` CLI directly:
 - `argocd app diff <service>` - Preview changes

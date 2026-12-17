@@ -10,7 +10,7 @@ tags:
 
 # Forgejo
 
-Git forge and CI/CD platform. **Primary source of truth for blumeops** (mirrored to GitHub).
+Git forge and CI/CD platform. **Primary source of truth for blumeops** (public read-only mirror at forge.eblu.me).
 
 Built from source on indri. The LaunchAgent unit is nix-managed ([[indri]] flake, PR 8 of the nix-darwin series); the build is run by hand on indri per [[upgrade-forgejo]], and `app.ini` and the version pin are generation-owned (`darwin/indri/forgejo.nix`, `darwin/indri/forgejo-pins.yaml`). The build pulls from the forge mirror (`origin`); Codeberg is the upstream remote (`codeberg`). To upgrade, see [[upgrade-forgejo]].
 
