@@ -1,7 +1,7 @@
 ---
 title: Retire minikube on indri
-modified: 2026-10-05
-last-reviewed: 2026-06-10
+modified: 2026-12-18
+last-reviewed: 2026-12-18
 tags:
   - how-to
   - operations
@@ -45,7 +45,8 @@ has been chronically overcommitted (OOM episodes 2026-04 and
 
 - indri runs **native services only**: Forgejo, Zot, Caddy, Borgmatic,
   Alloy, heph, devpi, Jellyfin, docs/CV — plus the forgejo-runner as a
-  launchd service backed by Docker Desktop.
+  launchd service in host mode (no container engine; dagger runs in the
+  indri-build colima VM — see [[forgejo-runner]]).
 - ringtail k3s hosts **all** Kubernetes workloads, including ArgoCD
   itself.
 - minikube is deleted from indri; the `minikube` and
