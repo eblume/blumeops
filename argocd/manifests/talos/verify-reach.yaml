@@ -1,0 +1,6 @@
+# Talos step-authoring rule 8: service type -> the observers talos can watch
+# it through. A talos-tier verify names one of these (params.service and
+# params.observer); any other observer is refused at submit. Add an observer
+# only when talos has a reader for it.
+k8s-app: [argocd]
+nixos: [prometheus]
