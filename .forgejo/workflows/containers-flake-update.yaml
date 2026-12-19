@@ -11,8 +11,8 @@
 #     one artifact.
 #   * checks-and-post holds the token and runs no nix: it pins the artifact
 #     byte-for-byte, verifies main has not moved, pushes
-#     auto-update/containers-flake-<date> with exactly the lock and its
-#     changelog fragment, and opens the PR. It never merges.
+#     auto-update/containers-flake-<date> with exactly the roll set (FILES)
+#     and its changelog fragment, and opens the PR. It never merges.
 #
 # The roll also regenerates the authentik venv closure
 # (containers/authentik/venv-lock.nix records the lock's nixpkgs rev, and the
@@ -212,7 +212,7 @@ jobs:
           for f in "${names[@]}"; do
             case " $FILES " in *" $f "*) ;; *) echo "working tree diff has a non-roll file: $f" >&2; exit 1 ;; esac
           done
-          if ! printf "%s\n" "${names[@]}" | grep -qx containers/flake.lock; then
+          if ! grep -qx containers/flake.lock <<<"$(printf '%s\n' "${names[@]}")"; then
             echo "working tree diff does not roll containers/flake.lock" >&2
             exit 1
           fi
