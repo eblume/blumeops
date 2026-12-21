@@ -1,11 +1,12 @@
 ---
 title: Skagit CCE ceramics watch
-modified: 2026-12-01
+modified: 2026-12-21
 last-reviewed: 2026-09-01
 tags:
   - explanation
   - ringtail
   - decommission
+  - paused
 ---
 
 # Skagit CCE ceramics watch
@@ -18,6 +19,10 @@ and Erich acted on it; it was then decommissioned per
 [eblume/blumeops#779](https://forge.eblu.me/eblume/blumeops/issues/779).
 **Revived 2026-12-01** to catch the next quarter's class. This doc is the
 record of both runs and the AAR.
+
+**Paused 2026-12-21** (eblume/blumeops#2757): the watch is off again, gated
+behind `services.skagitCceWatch.enable` (default `false`) so it can be turned
+back on by one line. See [Re-enable](#re-enable) below.
 
 ## Second run (2026-12)
 
@@ -43,6 +48,48 @@ the catalog's only ceramics listing was 38826. Changes from the first run:
 - **Deploy by merge**: ringtail is auto-apply now ([[auto-apply]]), so merging
   the PR is the deploy; retiring it again is the same — a PR that removes the
   module.
+
+## Re-enable
+
+The module is gated behind an option set in `nixos/ringtail/configuration.nix`:
+
+```nix
+services.skagitCceWatch.enable = false;   # true = the watch runs
+```
+
+To turn it back on:
+
+1. Set the option to `true` in `nixos/ringtail/configuration.nix` and open a PR
+   (the flag line is the only change needed; the module, script and baseline
+   stay as they are).
+2. Merge. ringtail auto-applies on merge to main (`ringtail-rebuild.yaml`), so
+   the merge is the deploy.
+3. Verify on ringtail (as eblume): `systemctl --user list-timers | grep skagit`
+   shows `skagit-cce-watch.timer`, and `journalctl --user -u skagit-cce-watch -n 20`
+   shows the ticks. The state file is kept across a pause, so the watch resumes
+   from its old `known` set: a ceramics class listed during the pause alerts on
+   the first tick. Only if the state file was deleted does the first run
+   re-baseline, and then `SKAGIT_CCE_ALREADY_SEEN` (38826) stays silent.
+
+To turn it off again: set the option back to `false` in the same place and
+merge. The verify is the same, except `list-timers` comes back empty.
+
+Checked at the eval level on 2026-12-21: with the flag `false`, the
+evaluated `systemd.user.timers` is `[myeve-heph-sync, systemd-tmpfiles-clean]`;
+with it `true`, `skagit-cce-watch` is added.
+
+## Success record (second run)
+
+The first run was the success: it caught the fall 2026 ceramics class (38826)
+the day the college listed it, with no false alerts and no state loss (see
+the AAR below). The second run (revived 2026-12-01) has no recorded ticks
+in this doc; its runtime status was not checked when it was paused.
+
+Interest in this watch has come from other people. The next time it is
+enabled, **strongly consider making it subscribable**: a per-topic ntfy
+channel people opt into, instead of one personal topic. That needs a decision
+on who receives alerts and whether the heph task (a personal agenda item)
+stays personal, so it is a question for the next enable, not this pause.
 
 ## What it was
 
@@ -92,6 +139,21 @@ eblume's spoke over `XDG_RUNTIME_DIR`), stdlib-only Python, a baseline state
 file, silent first run, fail-loud-on-empty-parse, and a loose regex net for
 the title match. The watch code itself
 (`nixos/ringtail/skagit-cce-watch.{nix,py}`) is a usable starting point.
+
+## Pause (second run, 2026-12-21)
+
+Turned off under eblume/blumeops#2757 (asked for "easy to turn back on",
+not a decommission). The module, script and baseline constant are kept. The
+only change is `services.skagitCceWatch.enable = false` in
+`nixos/ringtail/configuration.nix`, and the option's default is `false` in
+`nixos/ringtail/skagit-cce-watch.nix`. The ntfy `ceramics` topic stays declared
+in `ntfy/topics.json`, so re-enabling needs no topic change.
+
+Verify off (after the merge deploys): as eblume on ringtail,
+`systemctl --user list-timers | grep skagit` is empty and
+`systemctl --user status skagit-cce-watch.timer` reports it not loaded. The
+state file `~/.local/state/skagit-cce-watch/` stays; it is the baseline a
+re-enable would reuse.
 
 ## Decommission (first run, 2026-09-01)
 

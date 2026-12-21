@@ -108,6 +108,10 @@ in
     (import ./nix-builder-users.nix { builders = ringtailBuilders; })
   ];
 
+  # Skagit CCE ceramics watch: off (eblume/blumeops#2757). To re-enable, set
+  # this to true and merge; see docs/explanation/skagit-cce-ceramics-watch.md.
+  services.skagitCceWatch.enable = false;
+
   # Allow unfree packages (NVIDIA drivers, Steam)
   nixpkgs.config.allowUnfree = true;
 
