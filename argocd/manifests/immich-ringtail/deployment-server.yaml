@@ -82,7 +82,7 @@ spec:
               memory: "256Mi"
               cpu: "100m"
             limits:
-              memory: "2Gi"
+              memory: "4Gi"
       volumes:
         - name: library
           persistentVolumeClaim:
