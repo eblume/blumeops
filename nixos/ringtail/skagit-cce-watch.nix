@@ -5,7 +5,8 @@
 # repeating ntfy push, the first time a ceramics-titled class appears. The
 # watch logic and its alert policy live in skagit-cce-watch.py (read raw, so
 # no Nix string escaping to keep in sync); this module is the schedule and
-# packaging. History, AAR and how to re-enable: docs/explanation/skagit-cce-ceramics-watch.md.
+# packaging. History, AAR and how to re-enable:
+# docs/explanation/skagit-cce-ceramics-watch.md.
 #
 # Off by default. ringtail/configuration.nix sets services.skagitCceWatch.enable
 # to false; flip it to true to turn the watch back on.

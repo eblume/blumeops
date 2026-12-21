@@ -46,8 +46,8 @@ the catalog's only ceramics listing was 38826. Changes from the first run:
 - **Topic from the declaration**: the ntfy topic name comes from
   `ntfy/topics.json` via `ntfy/topics.nix`, like the apply watchers.
 - **Deploy by merge**: ringtail is auto-apply now ([[auto-apply]]), so merging
-  the PR is the deploy; retiring it again is the same — a PR that removes the
-  module.
+  the PR is the deploy. Pausing it again is the same: set the option to `false`
+  (see Re-enable and Pause below), or a PR that removes the module.
 
 ## Re-enable
 
@@ -74,11 +74,13 @@ To turn it back on:
 To turn it off again: set the option back to `false` in the same place and
 merge. The verify is the same, except `list-timers` comes back empty.
 
-Checked at the eval level on 2026-12-21: with the flag `false`, the
-evaluated `systemd.user.timers` is `[myeve-heph-sync, systemd-tmpfiles-clean]`;
-with it `true`, `skagit-cce-watch` is added.
+Checked at the eval level on 2026-12-21: `nix eval --json
+'.#nixosConfigurations.ringtail.config.systemd.user.timers' --apply
+builtins.attrNames` (from `nixos/ringtail/`) gives `[myeve-heph-sync,
+systemd-tmpfiles-clean]` with the flag `false`, and adds `skagit-cce-watch` with
+it `true`.
 
-## Success record (second run)
+## Success record
 
 The first run was the success: it caught the fall 2026 ceramics class (38826)
 the day the college listed it, with no false alerts and no state loss (see
@@ -151,7 +153,8 @@ in `ntfy/topics.json`, so re-enabling needs no topic change.
 
 Verify off (after the merge deploys): as eblume on ringtail,
 `systemctl --user list-timers | grep skagit` is empty and
-`systemctl --user status skagit-cce-watch.timer` reports it not loaded. The
+`systemctl --user status skagit-cce-watch.timer` exits non-zero ("could not be
+found"). The
 state file `~/.local/state/skagit-cce-watch/` stays; it is the baseline a
 re-enable would reuse.
 
