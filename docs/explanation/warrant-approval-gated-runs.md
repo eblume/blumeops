@@ -681,8 +681,10 @@ values half of `mise run forge-reconcile` on its next human run.
 ## Deploying horkos
 
 `horkos` is an **automated-sync** ArgoCD application ([[argocd#Sync Policy]])
-since 2026-09-04. Merging its `horkos-release-vX.Y.Z` pin PR — auto-opened by
-the horkos release workflow on every merge to horkos `main` — is the deploy.
+since 2026-09-04. Merging its `horkos-release-pin` PR — the stable pin PR the
+horkos release workflow opens and updates in place on every merge to horkos
+`main` (a legacy `horkos-release-vX.Y.Z` PR can still be open until horkos
+absorbs it) — is the deploy.
 There is no step after it.
 
 **It was manual before, and that was a mistake worth recording.** The

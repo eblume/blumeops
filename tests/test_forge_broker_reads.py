@@ -250,6 +250,24 @@ def test_pending_deploys_broker_fetches_pulls(monkeypatch, pending_deploys, reco
     assert prs["ringtail"][0]["number"] == 7
 
 
+def test_pending_deploys_stable_pin_takes_version_from_title(
+    monkeypatch, pending_deploys, recorder
+):
+    _, _, state = recorder
+    _clear(monkeypatch)
+    _broker_env(monkeypatch)
+    state["body"] = [
+        {
+            "number": 9,
+            "title": "infra(talos): pin image v0.4.600-abc1234-nix",
+            "head": {"ref": "talos-release-pin"},
+        },
+    ]
+    with pending_deploys.forge_client(None) as client:
+        prs = pending_deploys.fetch_open_prs(client)
+    assert prs["talos"] == [{"number": 9, "version": "0.4.600", "prefix": "0"}]
+
+
 def test_pending_deploys_direct_mode_unchanged(monkeypatch, pending_deploys, recorder):
     requests, kwargs_seen, state = recorder
     _clear(monkeypatch)

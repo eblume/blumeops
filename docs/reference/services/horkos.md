@@ -136,8 +136,10 @@ A container target without `build_workflow` set never auto-recovers the same way
 
 ## Operating it
 
-- **Deploy**: merge the auto-opened `horkos-release-vX.Y.Z` pin PR. That is
-  the whole deploy — the app auto-syncs, like talos. Confirm with
+- **Deploy**: merge the `horkos-release-pin` PR (the stable pin PR, updated in
+  place on each release; a legacy `horkos-release-vX.Y.Z` PR can still be open
+  until horkos absorbs it). That is the whole deploy — the app auto-syncs,
+  like talos. Confirm with
   `curl -s https://horkos.ops.eblu.me/healthz` (`version` field) once ArgoCD's
   reconciliation interval has passed.
 - **Disarm**: set `HORKOS_DISPATCH_ENABLED: "0"` in the deployment and sync.
