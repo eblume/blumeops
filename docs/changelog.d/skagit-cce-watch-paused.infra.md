@@ -1,0 +1,1 @@
+The Skagit CCE ceramics watch on ringtail is paused (off) and easy to re-enable: `services.skagitCceWatch.enable` (default `false`, set in `nixos/ringtail/configuration.nix`) gates its user timer, and the explanation doc has the re-enable and verify-off steps plus the second run's success record (eblume/blumeops#2757).
