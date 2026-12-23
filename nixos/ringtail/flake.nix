@@ -32,7 +32,7 @@
     # outruns the 26.05 branch gets a rust-overlay/fenix input pinned here,
     # not a second toolchain path.
     hephaestus = {
-      url = "git+https://forge.ops.eblu.me/eblume/hephaestus.git?ref=v1.16.0&rev=abbd3f8b826765b7032b583b967e1ce93998cc5d";
+      url = "git+https://forge.ops.eblu.me/eblume/hephaestus.git?ref=v1.17.0&rev=1f063085f96d63640a1af8411014fd239c9865ad";
       inputs.nixpkgs.follows = "nixpkgs";
       # hephaestus's rust-overlay is only for its devShells; blumeops takes packages.<system>.cli.
       inputs.rust-overlay.follows = "";
