@@ -32,7 +32,7 @@ let
   hephWeb = pkgs.runCommand "heph-web-${hephWebVersion}" {
     src = pkgs.fetchurl {
       url = "https://forge.ops.eblu.me/eblume/hephaestus/releases/download/${hephWebVersion}/heph-web-${hephWebVersion}.tar.gz";
-      hash = "sha256-0pEpTGaZHMToJAgOD5KDDU9ukxf8a6yHEazV+OOQ9kc=";
+      hash = "sha256-0pM2j2rwlLmJW5puKeX+boUJMXPiCKEyeeAISbNeHVA=";
     };
   } ''
     mkdir $out
