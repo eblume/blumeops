@@ -28,17 +28,17 @@
         "rust-overlay": []
       },
       "locked": {
-        "lastModified": 1798044910,
-        "narHash": "sha256-WknQ18JqbPpzDZpSVaEtl4ZfiwEGfIIv3g7zUwja2vY=",
-        "ref": "v1.17.0",
-        "rev": "1f063085f96d63640a1af8411014fd239c9865ad",
-        "revCount": 750,
+        "lastModified": 1798081175,
+        "narHash": "sha256-nAZiOd1QokcG+DJm22/r9ChxuCBmj9r8fXFyxQHbPw8=",
+        "ref": "v1.18.0",
+        "rev": "9868d8eb3de9e0b1ec9271720282a8dac7442194",
+        "revCount": 764,
         "type": "git",
         "url": "https://forge.ops.eblu.me/eblume/hephaestus.git"
       },
       "original": {
-        "ref": "v1.17.0",
-        "rev": "1f063085f96d63640a1af8411014fd239c9865ad",
+        "ref": "v1.18.0",
+        "rev": "9868d8eb3de9e0b1ec9271720282a8dac7442194",
         "type": "git",
         "url": "https://forge.ops.eblu.me/eblume/hephaestus.git"
       }
