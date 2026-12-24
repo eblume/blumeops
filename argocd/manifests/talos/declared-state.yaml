@@ -1,0 +1,3 @@
+# Talos step-authoring rule 5: repo paths that own a declared setting. A step's
+# params.owner must name one of these. Empty until a plan case names an owner.
+[]

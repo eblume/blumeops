@@ -1,0 +1,1 @@
+Talos instance config: `argocd/manifests/talos/verify-reach.yaml` (step-authoring rule 8, service type to observers) and `declared-state.yaml` (rule 5, empty) ship in the `talos-repos` ConfigMap beside `lanes.json`, mounted at `/etc/talos` (eblume/talos#856, V5-17).

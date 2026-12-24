@@ -30,6 +30,8 @@ configMapGenerator:
     behavior: merge
     files:
       - lanes.json
+      - verify-reach.yaml
+      - declared-state.yaml
 
 # First-party Nix image, built from eblume/talos (default.nix there). Every
 # merge to talos main auto-releases and opens a pin-bump PR against this tag;
