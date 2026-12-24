@@ -629,7 +629,7 @@ services:
     type: nixos
     release: self
     last-reviewed: 2026-10-21
-    current-version: "v1.18.0"
+    current-version: "v1.18.1"
     upstream-source: https://forge.ops.eblu.me/eblume/hephaestus/releases
     notes: >-
       indri hub: the hephd now runs from the `hephaestus` flake input in
@@ -658,7 +658,7 @@ services:
     type: nixos
     release: self
     last-reviewed: 2026-10-14
-    current-version: "v1.18.0"
+    current-version: "v1.18.1"
     upstream-source: https://forge.ops.eblu.me/eblume/hephaestus/releases
     notes: >-
       hephd spoke for the ringtail agent (nixos/ringtail/agent-heph-spoke.nix),
@@ -680,7 +680,7 @@ services:
     type: nixos
     release: self
     last-reviewed: 2026-10-14
-    current-version: "v1.18.0"
+    current-version: "v1.18.1"
     upstream-source: https://forge.ops.eblu.me/eblume/hephaestus/releases
     notes: >-
       Erich's own desktop spoke on ringtail — hephd plus the three user-facing
