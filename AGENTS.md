@@ -222,7 +222,9 @@ manifest: `apps`, `argocd`, `cloudnative-pg-ringtail`,
 explicit deploy after merge.
 
 `horkos` auto-syncs like every other workload app (since 2026-09-04; it was
-manual before). Merging its `horkos-release-vX.Y.Z` pin PR *is* the deploy —
+manual before). Merging its `horkos-release-pin` PR *is* the deploy — the
+stable per-service pin PR, updated in place on each release (a legacy
+`horkos-release-vX.Y.Z` PR can still be open until horkos absorbs it) —
 including a pin that repairs horkos's own dispatch, which is exactly why it
 must not depend on the warrant path to reach the cluster; see
 [[warrant-approval-gated-runs#Deploying horkos]].
