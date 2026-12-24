@@ -9,7 +9,7 @@
     # rev is that tag's commit.
     # Follows this flake's nixpkgs so it compiles with aarch64-darwin's rustc.
     hephaestus = {
-      url = "git+https://forge.ops.eblu.me/eblume/hephaestus.git?ref=v1.18.0&rev=9868d8eb3de9e0b1ec9271720282a8dac7442194";
+      url = "git+https://forge.ops.eblu.me/eblume/hephaestus.git?ref=v1.18.1&rev=51f8b5d12b14862deef68bdf76f1ae619779d7d2";
       inputs.nixpkgs.follows = "nixpkgs";
       # hephaestus's rust-overlay is only for its devShells; blumeops takes packages.<system>.cli.
       inputs.rust-overlay.follows = "";
