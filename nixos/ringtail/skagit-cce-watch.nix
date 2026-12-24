@@ -5,10 +5,15 @@
 # repeating ntfy push, the first time a ceramics-titled class appears. The
 # watch logic and its alert policy live in skagit-cce-watch.py (read raw, so
 # no Nix string escaping to keep in sync); this module is the schedule and
-# packaging. History and AAR: docs/explanation/skagit-cce-ceramics-watch.md.
+# packaging. History, AAR and how to re-enable:
+# docs/explanation/skagit-cce-ceramics-watch.md.
+#
+# Off by default. ringtail/configuration.nix sets services.skagitCceWatch.enable
+# to false; flip it to true to turn the watch back on.
 { config, pkgs, lib, hephPkg, ... }:
 
 let
+  cfg = config.services.skagitCceWatch;
   home = "/home/eblume";
   # Real dir under eblume's home (not /nix/store), so it survives rebuilds and
   # holds the known-item-number baseline across runs.
@@ -40,37 +45,48 @@ let
   '';
 in
 {
-  # A systemd USER service (not system) — the same load-bearing constraint as
-  # eblume-heph-spoke and myeve-heph-sync: `heph` reaches `hephd` over a socket
-  # under $XDG_RUNTIME_DIR (/run/user/1000/heph/hephd.sock), which only the user
-  # manager provides. eblume.linger is already true (heph-eblume.nix).
-  systemd.user.services.skagit-cce-watch = {
-    description = "Watch Skagit CCE catalog for a new ceramics class";
-    unitConfig = {
-      ConditionUser = "eblume";
-      # Skip cleanly (not failed) while the spoke is still starting after
-      # boot. %t is XDG_RUNTIME_DIR.
-      ConditionPathExists = "%t/heph/hephd.sock";
-    };
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${run}";
-      Nice = 10;
-    };
-    after = [ "eblume-heph-spoke.service" ];
+  options.services.skagitCceWatch.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    description = ''
+      Run the Skagit CCE ceramics catalog watch (user timer, every 5 minutes).
+      See docs/explanation/skagit-cce-ceramics-watch.md for the re-enable path.
+    '';
   };
 
-  systemd.user.timers.skagit-cce-watch = {
-    description = "Periodic Skagit CCE ceramics watch";
-    unitConfig.ConditionUser = "eblume";
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      # Every 5 minutes: one small GET per tick, and it sets the reminder
-      # granularity. Persistent guarantees a catch-up tick after downtime.
-      OnCalendar = "*:0/5";
-      RandomizedDelaySec = "30s";
-      Persistent = true;
-      AccuracySec = "1m";
+  config = lib.mkIf cfg.enable {
+    # A systemd USER service (not system) — the same load-bearing constraint as
+    # eblume-heph-spoke and myeve-heph-sync: `heph` reaches `hephd` over a socket
+    # under $XDG_RUNTIME_DIR (/run/user/1000/heph/hephd.sock), which only the user
+    # manager provides. eblume.linger is already true (heph-eblume.nix).
+    systemd.user.services.skagit-cce-watch = {
+      description = "Watch Skagit CCE catalog for a new ceramics class";
+      unitConfig = {
+        ConditionUser = "eblume";
+        # Skip cleanly (not failed) while the spoke is still starting after
+        # boot. %t is XDG_RUNTIME_DIR.
+        ConditionPathExists = "%t/heph/hephd.sock";
+      };
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${run}";
+        Nice = 10;
+      };
+      after = [ "eblume-heph-spoke.service" ];
+    };
+
+    systemd.user.timers.skagit-cce-watch = {
+      description = "Periodic Skagit CCE ceramics watch";
+      unitConfig.ConditionUser = "eblume";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        # Every 5 minutes: one small GET per tick, and it sets the reminder
+        # granularity. Persistent guarantees a catch-up tick after downtime.
+        OnCalendar = "*:0/5";
+        RandomizedDelaySec = "30s";
+        Persistent = true;
+        AccuracySec = "1m";
+      };
     };
   };
 }
