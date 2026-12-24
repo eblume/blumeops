@@ -14,11 +14,6 @@
 #     auto-update/containers-flake-<date> with exactly the roll set (FILES)
 #     and its changelog fragment, and opens the PR. It never merges.
 #
-# The roll also regenerates the authentik venv closure
-# (containers/authentik/venv-lock.nix records the lock's nixpkgs rev, and the
-# generate-authentik-venv-lock Lint gate fails on any drift), so the three
-# files travel together: FILES below.
-#
 # The PR's build-container check is the proof: its detect step expands the
 # lock change into every container that resolves nixpkgs from the lock. A
 # human merges; a lock-only merge publishes no images.
@@ -35,8 +30,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Files the roll may change: the shared lock and the authentik venv closure
-  # that records its nixpkgs rev.
   FILES: containers/flake.lock containers/authentik/venv-lock.nix containers/authentik/make-venv.py
 
 jobs:
@@ -69,28 +62,27 @@ jobs:
           cd containers
           nix flake update nixpkgs --accept-flake-config
 
-      # Same lock-only roll as the operator's manual path: the generator reads
-      # containers/flake.lock, so it must run after the update.
-      - name: Regenerate authentik venv closure
-        env:
-          GITHUB_TOKEN: ""
-        run: |
-          set -eo pipefail
-          uv run --script mise-tasks/generate-authentik-venv-lock --write
-
       - name: Changed?
         id: changed
         env:
           GITHUB_TOKEN: ""
         run: |
           set -eo pipefail
-          read -ra files <<<"$FILES"
-          if git diff --quiet -- "${files[@]}"; then
-            echo "flake.lock unchanged - nothing to roll this run"
+          if git diff --quiet -- containers/flake.lock; then
+            echo "containers/flake.lock unchanged (no nixpkgs bump) - nothing to roll this run"
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # The generator reads containers/flake.lock, so it must run after the update.
+      - name: Regenerate authentik venv closure
+        if: steps.changed.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ""
+        run: |
+          set -eo pipefail
+          uv run --script mise-tasks/generate-authentik-venv-lock --write
 
       - name: Assemble result
         if: steps.changed.outputs.changed == 'true'
