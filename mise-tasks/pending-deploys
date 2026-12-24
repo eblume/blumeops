@@ -21,8 +21,10 @@ pin-bump PRs on the forge for that service.
   - The registry's newest `vX.Y.Z-<sha7>-nix` tag is compared
     version-sorted (numeric, not lexicographic) against each pin.
   - Tags are annotated [main]/[branch]/[?] like container-list does.
-  - Open forge pin PRs (branches matching `<service>-release-v<X>`) are
-    matched to a service by numeric version prefix.
+  - Open forge pin PRs are matched to a service by numeric version prefix.
+    Legacy/container branches are `<service>-release-v<X.Y.Z>`; the stable
+    tag-flow branch is `<service>-release-pin`, whose version is read from
+    the PR title (`infra(<service>): pin image <tag>`).
   - Only the numeric version (X.Y.Z) is compared, so a rebuild of the same
     version under a new build sha is not flagged — the version is the unit
     of deployment; the sha in a tag identifies the build.
@@ -47,6 +49,7 @@ import argparse
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import httpx
@@ -250,7 +253,8 @@ def forge_client(token: str | None) -> httpx.Client:
 
 def fetch_open_prs(client: httpx.Client) -> dict[str, list[dict]]:
     """Open pin PRs keyed by service. Forge branch heads are
-    `<service>-release-v<X.Y.Z>` (optionally `owner:`-prefixed)."""
+    `<service>-release-v<X.Y.Z>` or `<service>-release-pin` (optionally
+    `owner:`-prefixed); the pin form takes its version from the title."""
     resp = client.get(
         f"{forge_api_base()}/repos/{REPO}/pulls",
         params={"state": "open", "limit": 50},
@@ -261,10 +265,21 @@ def fetch_open_prs(client: httpx.Client) -> dict[str, list[dict]]:
         ref = (pr.get("head") or {}).get("ref") or ""
         if ":" in ref:
             ref = ref.split(":", 1)[1]
-        m = re.match(r"^(.+)-release-v([0-9]+(?:\.[0-9]+)*)$", ref)
-        if not m:
+        if m := re.match(r"^(.+)-release-v([0-9]+(?:\.[0-9]+)*)$", ref):
+            svc, ver = m.group(1), m.group(2)
+        elif m := re.match(r"^(.+)-release-pin$", ref):
+            svc = m.group(1)
+            title = re.search(r"pin image (v[0-9]\S*)", pr.get("title") or "")
+            ver = version_num(title.group(1)) if title else None
+            if not ver:
+                print(
+                    f"pending-deploys: PR #{pr.get('number')} ({ref}) has no "
+                    "'pin image <tag>' title; skipped",
+                    file=sys.stderr,
+                )
+                continue
+        else:
             continue
-        svc, ver = m.group(1), m.group(2)
         prs.setdefault(svc, []).append({
             "number": pr.get("number"),
             "version": ver,
