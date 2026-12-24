@@ -144,11 +144,16 @@ the workflow proves the containers still build against it. (Same spirit as the
 
 `containers/flake.lock` is the shared pin. A scheduled PR
 (`.forgejo/workflows/containers-flake-update.yaml`, Sunday 06:00 UTC, weekly)
-bumps it when nixpkgs moves. For a manual bump, from the repo root:
+bumps it when nixpkgs moves, and regenerates the authentik venv closure
+(`containers/authentik/venv-lock.nix` records the lock's nixpkgs rev; the
+`generate-authentik-venv-lock` Lint gate fails on drift), so the lock and the
+closure land in one PR. For a manual bump, from the repo root:
 
 ```sh
 cd containers
 nix flake update nixpkgs
+cd ..
+mise run generate-authentik-venv-lock --write
 ```
 
 The PR's build check rebuilds every container that resolves `<nixpkgs>` from

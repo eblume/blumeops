@@ -11,8 +11,8 @@
 #     one artifact.
 #   * checks-and-post holds the token and runs no nix: it pins the artifact
 #     byte-for-byte, verifies main has not moved, pushes
-#     auto-update/containers-flake-<date> with exactly the lock and its
-#     changelog fragment, and opens the PR. It never merges.
+#     auto-update/containers-flake-<date> with exactly the roll set (FILES)
+#     and its changelog fragment, and opens the PR. It never merges.
 #
 # The PR's build-container check is the proof: its detect step expands the
 # lock change into every container that resolves nixpkgs from the lock. A
@@ -29,6 +29,9 @@ concurrency:
   group: containers-flake-update
   cancel-in-progress: false
 
+env:
+  FILES: containers/flake.lock containers/authentik/venv-lock.nix containers/authentik/make-venv.py
+
 jobs:
   update-and-build:
     runs-on: nix-container-builder
@@ -42,11 +45,12 @@ jobs:
           ref: main
           persist-credentials: false
 
-      - name: Snapshot main lock
+      - name: Snapshot main files
         run: |
           set -eo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/flake-update"
-          cp containers/flake.lock "$GITHUB_WORKSPACE/flake-update/old.lock"
+          mkdir -p "$GITHUB_WORKSPACE/flake-update/old"
+          read -ra files <<<"$FILES"
+          for f in "${files[@]}"; do cp --parents "$f" "$GITHUB_WORKSPACE/flake-update/old/"; done
 
       # Every step from here on has the auto-injected GITHUB_TOKEN blanked.
 
@@ -64,12 +68,21 @@ jobs:
           GITHUB_TOKEN: ""
         run: |
           set -eo pipefail
-          if git diff --quiet containers/flake.lock; then
-            echo "flake.lock unchanged - nothing to roll this run"
+          if git diff --quiet -- containers/flake.lock; then
+            echo "containers/flake.lock unchanged (no nixpkgs bump) - nothing to roll this run"
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # The generator reads containers/flake.lock, so it must run after the update.
+      - name: Regenerate authentik venv closure
+        if: steps.changed.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ""
+        run: |
+          set -eo pipefail
+          uv run --script mise-tasks/generate-authentik-venv-lock --write
 
       - name: Assemble result
         if: steps.changed.outputs.changed == 'true'
@@ -77,15 +90,22 @@ jobs:
           GITHUB_TOKEN: ""
         run: |
           set -eo pipefail
-          cp containers/flake.lock "$GITHUB_WORKSPACE/flake-update/new.lock"
-          jq -n \
-            --arg new_sha "$(sha256sum "$GITHUB_WORKSPACE/flake-update/new.lock" | awk '{print $1}')" \
-            --arg old_sha "$(sha256sum "$GITHUB_WORKSPACE/flake-update/old.lock" | awk '{print $1}')" \
-            --slurpfile old "$GITHUB_WORKSPACE/flake-update/old.lock" \
-            --slurpfile new "$GITHUB_WORKSPACE/flake-update/new.lock" \
+          mkdir -p "$GITHUB_WORKSPACE/flake-update/new"
+          read -ra files <<<"$FILES"
+          for f in "${files[@]}"; do cp --parents "$f" "$GITHUB_WORKSPACE/flake-update/new/"; done
+          sha() { sha256sum "$1" | awk '{print $1}'; }
+          files_json='{}'
+          for f in "${files[@]}"; do
+            files_json="$(jq --arg f "$f" \
+              --arg old "$(sha "$GITHUB_WORKSPACE/flake-update/old/$f")" \
+              --arg new "$(sha "$GITHUB_WORKSPACE/flake-update/new/$f")" \
+              '. + {($f): {old_sha256: $old, new_sha256: $new}}' <<<"$files_json")"
+          done
+          jq -n --argjson files "$files_json" \
+            --slurpfile old "$GITHUB_WORKSPACE/flake-update/old/containers/flake.lock" \
+            --slurpfile new "$GITHUB_WORKSPACE/flake-update/new/containers/flake.lock" \
             '{
-              lock_sha256: $new_sha,
-              old_lock_sha256: $old_sha,
+              files: $files,
               old_rev: $old[0].nodes["nixpkgs"].locked.rev,
               new_rev: $new[0].nodes["nixpkgs"].locked.rev
             }' > "$GITHUB_WORKSPACE/flake-update/result.json"
@@ -132,13 +152,17 @@ jobs:
         run: |
           set -eo pipefail
           res=flake-update/result.json
-          [ "$(sha256sum flake-update/new.lock | awk '{print $1}')" = "$(jq -r .lock_sha256 $res)" ] \
-            || { echo "artifact pin failed: new.lock does not match lock_sha256" >&2; exit 1; }
-          [ "$(sha256sum flake-update/old.lock | awk '{print $1}')" = "$(jq -r .old_lock_sha256 $res)" ] \
-            || { echo "artifact pin failed: old.lock does not match old_lock_sha256" >&2; exit 1; }
-          [ "$(sha256sum containers/flake.lock | awk '{print $1}')" = "$(jq -r .old_lock_sha256 $res)" ] \
-            || { echo "main moved: containers/flake.lock is no longer the locked base" >&2; exit 1; }
-          echo "artifact pinned to the verified lock"
+          sha() { sha256sum "$1" | awk '{print $1}'; }
+          read -ra files <<<"$FILES"
+          for f in "${files[@]}"; do
+            [ "$(sha "flake-update/new/$f")" = "$(jq -r --arg f "$f" '.files[$f].new_sha256' $res)" ] \
+              || { echo "artifact pin failed: new/$f does not match new_sha256" >&2; exit 1; }
+            [ "$(sha "flake-update/old/$f")" = "$(jq -r --arg f "$f" '.files[$f].old_sha256' $res)" ] \
+              || { echo "artifact pin failed: old/$f does not match old_sha256" >&2; exit 1; }
+            [ "$(sha "$f")" = "$(jq -r --arg f "$f" '.files[$f].old_sha256' $res)" ] \
+              || { echo "main moved: $f is no longer the locked base" >&2; exit 1; }
+          done
+          echo "artifact pinned to the verified files"
 
       - name: Push candidate branch + open PR
         id: pr
@@ -174,10 +198,14 @@ jobs:
             push_force=1
           fi
 
-          cp flake-update/new.lock containers/flake.lock
-          diff_names="$(git diff --name-only)"
-          if [ "$diff_names" != "containers/flake.lock" ]; then
-            echo "working tree diff is not exactly the lockfile: $diff_names" >&2
+          read -ra files <<<"$FILES"
+          for f in "${files[@]}"; do cp "flake-update/new/$f" "$f"; done
+          mapfile -t names < <(git diff --name-only)
+          for f in "${names[@]}"; do
+            case " $FILES " in *" $f "*) ;; *) echo "working tree diff has a non-roll file: $f" >&2; exit 1 ;; esac
+          done
+          if ! grep -qx containers/flake.lock <<<"$(printf '%s\n' "${names[@]}")"; then
+            echo "working tree diff does not roll containers/flake.lock" >&2
             exit 1
           fi
           old_rev="$(jq -r .old_rev flake-update/result.json)"
@@ -187,11 +215,11 @@ jobs:
           printf '%s\n' "Weekly nixpkgs bump of \`containers/flake.lock\` (\`${old_rev:0:7}\` -> \`${new_rev:0:7}\`); the bump PR's build check rebuilds the containers that resolve nixpkgs from the lock." > "$frag"
           git config user.name "Forgejo Actions"
           git config user.email "actions@forge.ops.eblu.me"
-          git add containers/flake.lock "$frag"
+          git add -- "${names[@]}" "$frag"
           staged="$(git diff --cached --name-only | LC_ALL=C sort)"
-          expected="$(printf '%s\n' "$frag" containers/flake.lock | LC_ALL=C sort)"
+          expected="$(printf '%s\n' "$frag" "${names[@]}" | LC_ALL=C sort)"
           if [ "$staged" != "$expected" ]; then
-            echo "working tree diff is not exactly the lockfile + fragment: staged=[$staged] expected=[$expected]" >&2
+            echo "working tree diff is not exactly the roll + fragment: staged=[$staged] expected=[$expected]" >&2
             exit 1
           fi
           git commit -m "Bump containers/flake.lock nixpkgs (${date_u}, scheduled containers-flake-update)"
@@ -208,7 +236,7 @@ jobs:
             "" \
             "Scheduled \`Containers Flake Update\` run of ${date_u}, from \`main\`." \
             "" \
-            "- The diff is exactly \`containers/flake.lock\` plus its changelog fragment \`${frag}\`; head SHA \`${head_sha}\`." \
+            "- The diff is \`containers/flake.lock\`, its changelog fragment \`${frag}\`, and the authentik venv closure regenerated from the new lock (\`mise run generate-authentik-venv-lock --write\`); head SHA \`${head_sha}\`." \
             "- The PR's build-container check rebuilds every container that resolves nixpkgs from the lock (containers that self-pin via fetchTarball are excluded)." \
             "- Merge is by a human. A lock-only merge publishes no images: images rebuild at their next container change.")"
           data="$(jq -n --arg base main --arg head "$branch" \

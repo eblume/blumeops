@@ -1,0 +1,1 @@
+The scheduled containers-flake-update roll now also regenerates `containers/authentik/venv-lock.nix` (and the vendored `make-venv.py`) from the new lock, so a bump PR no longer fails the `generate-authentik-venv-lock` Lint gate.
